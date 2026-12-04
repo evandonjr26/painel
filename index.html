@@ -262,7 +262,7 @@ const thr=n=>n<=7?Math.round(3*n+.4*n*n):41+STEP*(n-7);
 function xp(){let n=Object.keys(S.water.days||{}).length+Object.keys(S.train.days).length;for(const h of S.habits)n+=Object.keys(h.days).length;return n}
 function level(x){let l=0;while(l<500&&x>=thr(l+1))l++;return l}
 const stageName=l=>l===0?'Terreno vazio':l<=CITY.length?CITY[l-1][0]:'Cidade viva '+(l-CITY.length+1);
-const nextName=l=>l<CITY.length?CITY[l][1]+' '+CITY[l][0]:'Cidade viva '+(l-CITY.length+2);
+const nextName=l=>l<CITY.length?CITY[l][0]:'Cidade viva '+(l-CITY.length+2);
 function anniv(){const t=today();if(t<'2027-10-27')return 0;const md=t.slice(5);return md>='10-27'&&md<='11-03'?+t.slice(0,4)-2026:0}
 function todayCount(){const t=today();return (waterOK(t)?1:0)+(trainOK(t)?1:0)+S.habits.filter(h=>habOK(h,t)).length}
 let fresh=new Set();
