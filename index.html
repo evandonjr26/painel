@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel Evando Júnior</title>
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icone-180.png">
+<meta name="apple-mobile-web-app-title" content="Cidade">
+<meta name="theme-color" content="#111315">
 <meta name="description" content="Painel pessoal de Evando Júnior: hábitos, treinos, casa e ferramentas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -120,6 +124,7 @@ input,select{min-height:44px;border:1.5px solid var(--line);background:var(--bg)
 @media(max-width:700px){.cityw{grid-template-columns:minmax(0,1fr)}}
 .scene{border-radius:12px;overflow:hidden;line-height:0}
 .scene svg{width:100%;height:auto;display:block}
+.cityt{font:800 24px/1.1 Archivo,Inter,sans-serif;letter-spacing:-.02em;align-items:center}.cityt .meta{font:400 13px/1.3 Inter,sans-serif;letter-spacing:0}
 .stage{font:800 26px/1.1 Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:4px 0 6px}
 .eyb{font-size:13px;color:var(--mute);margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px;font-size:18px;line-height:1}
@@ -132,6 +137,17 @@ input,select{min-height:44px;border:1.5px solid var(--line);background:var(--bg)
 .drift{animation:drift 60s linear infinite}@keyframes drift{from{transform:translateX(-40px)}to{transform:translateX(60px)}}
 .bob{animation:bob 5s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
+.rise{transform-origin:50% 100%;transform-box:fill-box;animation:rise .8s cubic-bezier(.2,1.3,.4,1) both}@keyframes rise{from{transform:translateY(10px) scale(.5);opacity:0}}
+.wfade{animation:wf .6s both}@keyframes wf{from{opacity:0}}
+.tw{animation:tw 3.5s ease-in-out infinite}@keyframes tw{50%{opacity:.15}}
+.fly{animation:fly 42s linear infinite}@keyframes fly{from{transform:translate(-60px,10px)}to{transform:translate(420px,-24px)}}
+.wing{transform-box:fill-box;transform-origin:center;animation:wing .45s ease-in-out infinite alternate}@keyframes wing{to{transform:scaleY(.35)}}
+.ff{animation:ff 5s ease-in-out infinite}@keyframes ff{0%,100%{opacity:0;transform:translate(0,0)}50%{opacity:1;transform:translate(5px,-7px)}}
+.smk{transform-box:fill-box;transform-origin:center;animation:smk 4.5s ease-out infinite}@keyframes smk{from{opacity:.75;transform:translate(0,0) scale(.5)}to{opacity:0;transform:translate(7px,-24px) scale(1.7)}}
+.sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 6s ease-in-out infinite}@keyframes sway{50%{transform:rotate(2.5deg)}}
+.fl{animation:fl 9s steps(1) infinite}@keyframes fl{40%{opacity:.3}46%{opacity:1}}
+.glow{animation:glow 4s ease-in-out infinite}@keyframes glow{50%{opacity:.7}}
+.sunp{transform-box:fill-box;transform-origin:center;animation:sunp 6s ease-in-out infinite}@keyframes sunp{50%{transform:scale(1.15);opacity:.15}}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 </style>
@@ -266,21 +282,21 @@ const stageName=l=>l===0?'Terreno vazio':l<=CITY.length?CITY[l-1][0]:'Cidade viv
 const nextName=l=>l<CITY.length?CITY[l][0]:'Cidade viva '+(l-CITY.length+2);
 function anniv(){const t=today();if(t<'2027-10-27')return 0;const md=t.slice(5);return md>='10-27'&&md<='11-03'?+t.slice(0,4)-2026:0}
 function todayCount(){const t=today();return (waterOK(t)?1:0)+(trainOK(t)?1:0)+S.habits.filter(h=>habOK(h,t)).length}
-let fresh=new Set();
+let fresh=new Set(),intro=true;
 function city(l){
  const hr=new Date().getHours(),night=hr>=19||hr<6,dusk=!night&&hr>=17;let W=[];
- const g=(n,f)=>l>=n?`<g class="${fresh.has(n)?'pop':''}">${f()}</g>`:'';
+ const g=(n,f)=>l>=n?`<g class="${fresh.has(n)?'pop':intro?'rise':''}"${intro&&!fresh.has(n)?` style="animation-delay:${(.15+n*.06).toFixed(2)}s"`:''}>${f()}</g>`:'';const glows=[];setTimeout(()=>intro=false,50);
  const sky=night?['#0f1b3d','#2d3f73']:dusk?['#ff9a6b','#ffe3c6']:['#8fcdfb','#e6f4ff'];
  const win=(x,y,w,h)=>W.push([x,y,w,h]);
- const house=(x,w,h,wall,roof)=>{win(x+5,150-h+7,7,7);win(x+w-12,150-h+7,7,7);return `<rect x="${x}" y="${150-h}" width="${w}" height="${h}" fill="${wall}"/><path d="M${x-3} ${150-h}L${x+w/2} ${150-h-w*.42}L${x+w+3} ${150-h}Z" fill="${roof}"/><rect x="${x+w/2-4}" y="138" width="8" height="12" rx="1" fill="#7a4b2a"/>`};
+ const house=(x,w,h,wall,roof)=>{win(x+5,150-h+7,7,7);win(x+w-12,150-h+7,7,7);return `<rect x="${x}" y="${150-h}" width="${w}" height="${h}" fill="${wall}"/><rect x="${x+w*.72}" y="${150-h}" width="${w*.28}" height="${h}" fill="#000" opacity=".1"/><path d="M${x-3} ${150-h}L${x+w/2} ${150-h-w*.42}L${x+w+3} ${150-h}Z" fill="${roof}"/><path d="M${x+w/2} ${150-h-w*.42}L${x+w+3} ${150-h}H${x+w/2}Z" fill="#000" opacity=".14"/><rect x="${x+w/2-4}" y="138" width="8" height="12" rx="1" fill="#7a4b2a"/>`};
  const tower=(x,w,h,c,step=11)=>{for(let y=150-h+7;y<144;y+=step)for(let xx=x+4;xx<=x+w-9;xx+=8)win(xx,y,5,6);return `<rect x="${x}" y="${150-h}" width="${w}" height="${h}" fill="${c}"/>`};
- const tree=(x,y,r)=>`<rect x="${x-2}" y="${y-r}" width="4" height="${r}" fill="#7a4b2a"/><circle cx="${x}" cy="${y-r-r*.5}" r="${r}" fill="#3a9d5d"/><circle cx="${x-r*.35}" cy="${y-r-r*.7}" r="${r*.55}" fill="#5cc07c"/>`;
+ const tree=(x,y,r)=>`<g class="sway" style="animation-delay:-${x%6}s"><rect x="${x-2}" y="${y-r}" width="4" height="${r}" fill="#7a4b2a"/><circle cx="${x}" cy="${y-r-r*.5}" r="${r}" fill="#3a9d5d"/><circle cx="${x-r*.35}" cy="${y-r-r*.7}" r="${r*.55}" fill="#5cc07c"/></g>`;
  const awn=(x,w,y,c)=>Array.from({length:Math.floor(w/6)},(_,i)=>`<rect x="${x+i*6}" y="${y}" width="6" height="6" fill="${i%2?'#fff':c}"/>`).join('');
  const lbl=(x,y,t,c)=>`<text x="${x}" y="${y}" text-anchor="middle" style="font:700 5.5px Inter,sans-serif;fill:${c}">${t}</text>`;
  let o=`<defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="360" height="250" fill="url(#skyg)"/>`;
  o+=g(43,()=>`<g opacity="${night?.15:.4}" fill="none" stroke-width="5">${['#e8492a','#f2b705','#2fbf86','#1d6ae5','#7048e8'].map((c,i)=>`<path d="M40 150A140 120 0 0 1 320 150" stroke="${c}" transform="translate(${i*5} ${i*5}) scale(${1-i*.0285} ${1-i*.04})"/>`).join('')}</g>`);
- o+=night?[[30,20],[80,46],[140,18],[200,40],[250,14],[340,60],[110,70]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.2" fill="#fff" opacity=".8"/>`).join('')+`<circle cx="306" cy="34" r="12" fill="#f4f1de"/><circle cx="312" cy="30" r="11" fill="${sky[0]}"/>`
-  :`<circle cx="306" cy="36" r="24" fill="#ffd166" opacity=".25"/><circle cx="306" cy="36" r="14" fill="#ffd166"/>`;
+ o+=night?[[30,20],[80,46],[140,18],[200,40],[250,14],[340,60],[110,70],[60,8],[170,62],[228,24],[290,70],[12,52],[322,12],[100,30]].map(([x,y],i)=>`<circle class="tw" style="animation-delay:-${(i*.7).toFixed(1)}s" cx="${x}" cy="${y}" r="${i%3?1:1.5}" fill="#fff" opacity=".85"/>`).join('')+`<circle cx="306" cy="34" r="12" fill="#f4f1de"/><circle cx="312" cy="30" r="11" fill="${sky[0]}"/>`
+  :`<circle class="sunp" cx="306" cy="36" r="24" fill="#ffd166" opacity=".3"/><circle cx="306" cy="36" r="14" fill="#ffd166"/>`;
  o+=g(11,()=>`<g class="drift"><g fill="#fff" opacity="${night?.35:.9}"><ellipse cx="60" cy="40" rx="20" ry="8"/><ellipse cx="72" cy="35" rx="12" ry="8"/><ellipse cx="180" cy="26" rx="16" ry="6"/><ellipse cx="190" cy="22" rx="10" ry="6"/></g></g><path d="M118 50q4-5 8 0q4-5 8 0M140 42q3-4 6 0q3-4 6 0" stroke="${night?'#cbd5e1':'#334155'}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`);
  o+=g(37,()=>`<g class="drive" style="animation-duration:40s"><path d="M0 18h26l6-4h3l-3 6l-26 2Z" fill="${night?'#cbd5e1':'#fff'}"/><path d="M10 18l6-7h4l-3 7Z" fill="${night?'#94a3b8':'#e2e8f0'}"/></g>`);
  o+=g(40,()=>`<g class="bob" style="animation-duration:9s"><ellipse cx="190" cy="56" rx="26" ry="9" fill="#cbd5e1"/><path d="M164 56h52" stroke="#94a3b8"/><rect x="183" y="64" width="14" height="5" rx="2" fill="#64748b"/><path d="M214 52l8-6v20l-8-6Z" fill="#94a3b8"/></g>`);
@@ -288,6 +304,7 @@ function city(l){
  o+=g(31,()=>`<path d="M150 50l8 10l-8 10l-8-10Z" fill="#d6336c"/><path d="M150 70q4 12-4 22" stroke="#7a4b2a" stroke-width=".7" fill="none"/><path d="M204 66l7 9l-7 9l-7-9Z" fill="#1d6ae5"/><path d="M204 84q-5 10 3 18" stroke="#7a4b2a" stroke-width=".7" fill="none"/>`);
  o+=g(22,()=>`<g class="bob"><ellipse cx="252" cy="46" rx="12" ry="15" fill="#e8492a"/><path d="M252 31v30" stroke="#fff" stroke-width="3" opacity=".7"/><path d="M246 59l2 8M258 59l-2 8" stroke="#7a4b2a"/><rect x="247" y="66" width="10" height="7" rx="1" fill="#a0522d"/></g>`);
  o+=g(25,()=>`<path d="M0 140L40 96L80 128L130 80L185 130L235 98L290 134L330 102L360 118V150H0Z" fill="${night?'#2a3a66':'#b9cde0'}"/><path d="M122 88L130 80L138 88L134 86L130 89L126 86ZM32 104L40 96L48 104L44 102L40 105L36 102ZM227 106L235 98L243 106L239 104L235 107L231 104Z" fill="#fff" opacity=".9"/>`);
+ o+=`<path d="M0 132Q50 108 110 124T230 116T360 120V150H0Z" fill="${night?'#1f2d52':dusk?'#e9a88a':'#b4d9c4'}" opacity=".8"/>`;if(!night)o+=`<g class="fly"><g fill="none" stroke="${dusk?'#7a3b2a':'#334155'}" stroke-width="1.3" stroke-linecap="round"><path class="wing" d="M20 60q4-4 8 0q4-4 8 0"/><path class="wing" style="animation-delay:-.2s" d="M38 70q3-3 6 0q3-3 6 0"/><path class="wing" style="animation-delay:-.1s" d="M6 72q3-3 6 0q3-3 6 0"/></g></g>`;
  o+=`<path d="M0 150Q60 112 130 138T262 130T360 136V150H0Z" fill="${night?'#25365e':'#cde7c1'}"/>`;
  o+=g(21,()=>`<g><path d="M30 150L44 102L58 150" stroke="#8a94a6" stroke-width="2.5" fill="none"/><circle cx="44" cy="102" r="30" fill="none" stroke="#8a94a6" stroke-width="2"/>${Array.from({length:8},(_,i)=>{const a=i*Math.PI/4,x=44+30*Math.cos(a),y=102+30*Math.sin(a);return `<path d="M44 102L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#8a94a6"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${['#e8492a','#f2b705','#1d6ae5','#7048e8'][i%4]}"/>`}).join('')}</g>`);
  o+=g(23,()=>tower(82,30,128,'#7187ab')+`<rect x="96" y="12" width="2" height="12" fill="#7187ab"/>`);
@@ -298,23 +315,24 @@ function city(l){
  o+=g(26,()=>{for(let y=84;y<144;y+=12)for(let xx=164;xx<=190;xx+=9)win(xx,y,5,7);return `<rect x="160" y="72" width="40" height="78" fill="#f1f5f9"/><rect x="160" y="72" width="40" height="5" fill="#e8492a"/><path d="M176 60h8v6h6v8h-6v6h-8v-6h-6v-8h6Z" fill="#e8492a" transform="translate(0 -2)"/>`});
  o+=g(30,()=>`<rect x="286" y="84" width="32" height="66" fill="#6d4bc4"/><rect x="284" y="90" width="36" height="10" fill="#f2b705"/><text x="302" y="97.5" text-anchor="middle" style="font:800 7px Inter,sans-serif;fill:#4c2f9e">CINE</text>`);
  o+=g(42,()=>`<path d="M336 150L338 96h4l2 54Z" fill="#e6d8c2"/><g style="transform-origin:340px 94px;transform-box:view-box;animation:spin 14s linear infinite">${[0,90,180,270].map(a=>`<path d="M340 94l-2-16h4Z" fill="#fff" stroke="#94a3b8" stroke-width=".6" transform="rotate(${a} 340 94)"/>`).join('')}</g><circle cx="340" cy="94" r="2" fill="#64748b"/>`);
- const wins=a=>a.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="${night?'#ffd76a':'#e6f4ff'}"/>`).join('');
+ const wins=a=>`<g${intro?` class="wfade" style="animation-delay:${(.5+l*.06).toFixed(2)}s"`:''}>`+a.map(([x,y,w,h],i)=>`<rect${night&&i%5===2?` class="fl" style="animation-delay:-${i%9}s"`:''} x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="${night?'#ffd76a':'#e6f4ff'}"/>`).join('')+'</g>';
  o+=wins(W);W=[];
  o+=g(16,()=>`<rect x="8" y="114" width="40" height="36" fill="#e6d8c2"/><path d="M5 114L28 100L51 114Z" fill="#bfa983"/>${[13,22,31,40].map(x=>`<rect x="${x}" y="120" width="3" height="30" fill="#cdbb9c"/>`).join('')}`);
  o+=g(10,()=>{win(60,122,8,8);win(75,122,8,8);win(90,122,8,8);return `<rect x="54" y="110" width="52" height="40" fill="#f6d365"/><path d="M50 110L80 92L110 110Z" fill="#c0392b"/><rect x="76" y="138" width="8" height="12" fill="#7a4b2a"/><path d="M80 92V76" stroke="#555" stroke-width="1"/><path d="M80 76h10l-2 3l2 3h-10Z" fill="#2fbf86"/>${lbl(80,136,'ESCOLA','#7a4b2a')}`});
  o+=g(6,()=>house(112,32,26,'#a8d5ba','#3d7a5c'));
- o+=g(1,()=>house(150,40,32,'#f4c77d','#d9534f')+`<rect x="178" y="104" width="6" height="12" fill="#a94442"/>`);
+ o+=g(1,()=>house(150,40,32,'#f4c77d','#d9534f')+`<rect x="178" y="104" width="6" height="12" fill="#a94442"/><g fill="${night?'#94a3b8':'#fff'}">${[0,1.5,3].map(d=>`<circle class="smk" style="animation-delay:-${d}s" cx="181" cy="100" r="3"/>`).join('')}</g>`);
  o+=g(5,()=>{win(203,126,22,9);return `<rect x="198" y="116" width="34" height="34" fill="#ffe3b3"/>${awn(198,34,116,'#e8492a')}<rect x="211" y="138" width="8" height="12" fill="#7a4b2a"/><text x="215" y="114" text-anchor="middle" style="font:700 6px Inter,sans-serif;fill:#7a4b2a">PADARIA</text>`});
  o+=g(9,()=>{win(243,108,8,8);win(258,108,8,8);win(243,124,8,8);win(258,124,8,8);return `<rect x="238" y="102" width="34" height="48" fill="#f7a8a0"/><path d="M235 102L255 86L275 102Z" fill="#8a3f3a"/><rect x="251" y="138" width="8" height="12" fill="#7a4b2a"/>`});
  o+=g(12,()=>{win(284,128,24,8);return `<rect x="279" y="120" width="34" height="30" fill="#c9b6f2"/>${awn(279,34,120,'#7048e8')}<text x="296" y="117" text-anchor="middle" style="font:700 6px Inter,sans-serif;fill:#4c2f9e">CAFÉ</text><rect x="292" y="138" width="8" height="12" fill="#7a4b2a"/>`});
  o+=g(18,()=>{win(322,130,10,8);win(338,130,10,8);return `<rect x="318" y="118" width="38" height="32" fill="#9fc5e8"/><rect x="318" y="114" width="38" height="6" fill="#1d6ae5"/><path d="M327 124h20" stroke="#14171a" stroke-width="2"/><rect x="324" y="121" width="3" height="6" fill="#14171a"/><rect x="347" y="121" width="3" height="6" fill="#14171a"/><rect x="333" y="140" width="8" height="10" fill="#7a4b2a"/>`});
  o+=`<rect y="150" width="360" height="8" fill="${night?'#4b4d5c':'#ddd6c8'}"/><rect y="158" width="360" height="18" fill="${night?'#3a3f4a':'#5f6670'}"/>`+Array.from({length:12},(_,i)=>`<rect x="${6+i*30}" y="166" width="14" height="2" fill="#f1f1ee" opacity=".7"/>`).join('');
  o+=g(44,()=>`<path d="M0 147Q90 152 180 147T360 147" stroke="#64748b" stroke-width=".6" fill="none"/>`+Array.from({length:36},(_,i)=>`<circle cx="${5+i*10}" cy="${148.5+1.5*Math.sin(i)}" r="1.6" fill="${['#ffd76a','#ff6a4a','#4a90ff','#2fbf86'][i%4]}" opacity="${night?1:.85}"/>`).join(''));
- o+=g(3,()=>[108,236,316].map(x=>`<path d="M${x} 152V124h6" stroke="#4b5563" stroke-width="2" fill="none"/><circle cx="${x+7}" cy="125" r="2.6" fill="${night?'#ffd76a':'#e5e7eb'}"/>${night?`<circle cx="${x+7}" cy="125" r="12" fill="#ffd76a" opacity=".25"/>`:''}`).join(''));
+ o+=g(3,()=>[108,236,316].map(x=>`<path d="M${x} 152V124h6" stroke="#4b5563" stroke-width="2" fill="none"/><circle cx="${x+7}" cy="125" r="2.6" fill="${night?'#ffd76a':'#e5e7eb'}"/>${night?(glows.push(x+7),''):''}`).join(''));
  o+=g(8,()=>`<g class="drive"><rect x="0" y="160" width="30" height="9" rx="3" fill="#e8492a"/><path d="M6 160l4-6h11l4 6Z" fill="#e8492a"/><rect x="11" y="155.5" width="9" height="4" fill="#cfe8ff"/><circle cx="7" cy="170" r="3" fill="#222"/><circle cx="23" cy="170" r="3" fill="#222"/></g>`);
  o+=g(15,()=>`<g class="drive2"><rect x="0" y="152" width="56" height="18" rx="3" fill="#f2b705"/>${[4,14,24,34,44].map(x=>`<rect x="${x}" y="155" width="8" height="6" fill="#cfe8ff"/>`).join('')}<circle cx="12" cy="171" r="3.2" fill="#222"/><circle cx="44" cy="171" r="3.2" fill="#222"/></g>`);
  o+=g(32,()=>`<g class="drive" style="animation-duration:48s;animation-delay:-20s"><circle cx="4" cy="172" r="3.5" fill="none" stroke="#14171a" stroke-width="1.3"/><circle cx="16" cy="172" r="3.5" fill="none" stroke="#14171a" stroke-width="1.3"/><path d="M4 172l5-7h6l1 7M9 165l-1-3" stroke="#14171a" stroke-width="1.2" fill="none"/><circle cx="11" cy="155" r="2.6" fill="#8a5a2b"/><path d="M11 158l-1 6l5 1" stroke="#2fbf86" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>`);
- o+=`<rect y="176" width="360" height="74" fill="${night?'#35553a':'#a5d98a'}"/>`;
+ o+=`<defs><linearGradient id="grs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${night?'#2f4d34':'#9fd685'}"/><stop offset="1" stop-color="${night?'#3c6043':'#b8e39d'}"/></linearGradient></defs><rect y="176" width="360" height="74" fill="url(#grs)"/>`+[[20,184],[64,214],[112,190],[150,226],[196,212],[232,186],[262,232],[310,220],[350,190],[88,240],[178,244],[330,244]].map(([x,y])=>`<path d="M${x} ${y}l-2-4M${x} ${y}v-5M${x} ${y}l2-4" stroke="${night?'#4f7a55':'#7cbf63'}" stroke-width="1" stroke-linecap="round"/>`).join('');
+ if(night)o+=[[40,196],[96,206],[160,190],[214,230],[290,200],[340,214],[128,236],[250,242]].map(([x,y],i)=>`<circle class="ff" style="animation-delay:-${(i*.6).toFixed(1)}s" cx="${x}" cy="${y}" r="1.3" fill="#fff59d"/>`).join('');
  o+=g(27,()=>`<rect x="118" y="186" width="2" height="20" fill="#64748b"/><rect x="136" y="186" width="2" height="20" fill="#64748b"/><rect x="115" y="183" width="26" height="4" rx="1" fill="#1d6ae5"/><rect x="120" y="188" width="16" height="9" fill="#cfe8ff" opacity=".7"/><rect x="121" y="199" width="14" height="2.5" fill="#8a5a2b"/>`);
  o+=g(34,()=>`<rect x="203" y="192" width="18" height="14" rx="2" fill="#ffd1dc"/><path d="M201 192l11-8l11 8Z" fill="#d6336c"/><circle cx="212" cy="181" r="3" fill="#fff4b8"/><path d="M210 183l2 5l2-5Z" fill="#e8b973"/>`);
  o+=g(35,()=>`<rect x="266" y="190" width="16" height="12" rx="1" fill="#e8492a"/><rect x="267" y="182" width="14" height="8" fill="#fff" opacity=".85"/>${[269,272,275,278].map(x=>`<circle cx="${x}" cy="185" r="1.6" fill="#ffe8a3"/>`).join('')}<circle cx="269" cy="204" r="2.5" fill="#222"/><circle cx="279" cy="204" r="2.5" fill="#222"/>`);
@@ -334,7 +352,7 @@ function city(l){
  o+=g(41,()=>`<rect x="0" y="222" width="46" height="3" fill="#a07850"/>${[4,16,28,40].map(x=>`<rect x="${x}" y="225" width="2" height="10" fill="#7a5a3a"/>`).join('')}`);
  o+=g(45,()=>`<path d="M5 222L7 190h6l2 32Z" fill="#fff"/><path d="M6 212h8M6.5 202h7" stroke="#e8492a" stroke-width="3"/><rect x="6" y="184" width="8" height="6" fill="#ffd76a"/><path d="M5 184h10l-5-5Z" fill="#e8492a"/>${night?'<path d="M14 187L60 178V196Z" fill="#ffd76a" opacity=".25"/>':''}`);
  if(anniv())o+=[[70,50,'#ffd76a'],[180,36,'#ff6a4a'],[290,56,'#4a90ff']].map(([x,y,c])=>`<g>${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<path d="M${x} ${y}l${(14*Math.cos(a)).toFixed(1)} ${(14*Math.sin(a)).toFixed(1)}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`}).join('')}<circle cx="${x}" cy="${y}" r="3" fill="#fff"/></g>`).join('');
- if(night)o+=`<rect width="360" height="250" fill="#0b1430" opacity=".28"/>`;
+ if(night)o+=`<rect width="360" height="250" fill="#0b1430" opacity=".28"/><defs><radialGradient id="lg"><stop offset="0" stop-color="#ffd76a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient></defs>`+`<g${intro?` class="wfade" style="animation-delay:${(.5+l*.06).toFixed(2)}s"`:''}>`+glows.map((x,i)=>`<circle class="glow" style="animation-delay:-${i}s" cx="${x}" cy="126" r="16" fill="url(#lg)"/>`).join('')+'</g>';
  o+=wins(W);
  return `<svg viewBox="0 0 360 250" role="img" aria-label="Sua cidade: ${esc(stageName(l))}">${o}</svg>`}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
@@ -350,9 +368,8 @@ function home(){
  <div class="hdr-r"><span class="pill">Hoje · ${tc} ${tc===1?'cuidado':'cuidados'}</span><button class="lnk" data-act="logout">Sair</button></div></div>
 </header>
  <section class="band" style="padding-top:8px"><div class="wrap dash">
- <article class="tile static s4" style="--ac:var(--casa)"><div class="th"><span class="dot"></span>Minha cidade<span class="meta">${Math.min(lv,CITY.length)} de ${CITY.length} construções</span></div>
-  <div class="cityw"><div class="scene">${city(lv)}</div><div><p class="eyb">Última conquista</p><p class="stage">${esc(stageName(lv))}</p>
-  <p class="mute" style="margin:0;font-size:14px">${x} ${x===1?'cuidado':'cuidados'} até agora</p>
+ <article class="tile static s4" style="--ac:var(--casa)"><div class="th cityt"><span class="dot"></span>Minha cidade<span class="meta">${Math.min(lv,CITY.length)} de ${CITY.length} construções</span></div>
+  <div class="cityw"><div class="scene">${city(lv)}</div><div><p style="margin:0;font-size:15px"><b>${x}</b> ${x===1?'cuidado':'cuidados'} até agora</p>
   <div class="bar"><i style="width:${Math.round((x-a0)/(a1-a0)*100)}%"></i></div><p style="margin:0;font-size:14px">Mais ${a1-x} até: <b>${esc(nextName(lv))}</b></p>
   <p class="mute" style="margin:14px 0 0;font-size:13px;line-height:1.5">${anniv()?`<b style="color:var(--ink)">🎉 ${anniv()} ${anniv()===1?'ano':'anos'} cuidando de você!</b><br>`:''}Plano: uma construção nova a cada ${STEP} cuidados, mais ou menos 1 por semana. Em 1 ano, a cidade fica completa com o <b>Monumento de 1 ano</b>. Ela só cresce, nunca perde nada.</p></div></div></article>
  <article class="tile" data-go="agua" style="--ac:var(--agua)"><div class="th"><span class="dot"></span>Água<span class="meta">${L(S.water.goal)}/dia</span></div>
