@@ -112,15 +112,25 @@ input,select{min-height:44px;border:1.5px solid var(--line);background:var(--bg)
 .tile details summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;min-height:40px;display:flex;align-items:center}
 .tile details form{display:grid;gap:8px;margin-top:8px}
 .tile .heat{gap:2px}
-.gard{display:grid;gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center}
-@media(max-width:600px){.gard{grid-template-columns:minmax(0,1fr)}}
-.gard svg{width:100%;height:auto;display:block}
-.stage{font:800 24px/1.1 Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
 .bar{height:8px;border-radius:4px;background:var(--card);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--casa);border-radius:4px;transition:width .6s ease}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 8px 24px #0003;z-index:9;animation:pop .35s ease;max-width:calc(100% - 32px);text-align:center}
 @keyframes pop{from{opacity:0;transform:translate(-50%,12px)}}
-.sway{transform-origin:50% 100%;transform-box:fill-box;animation:sway 6s ease-in-out infinite}
-@keyframes sway{50%{transform:rotate(1.5deg)}}
+.s4{grid-column:1/-1}
+.cityw{display:grid;gap:20px;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:center}
+@media(max-width:700px){.cityw{grid-template-columns:minmax(0,1fr)}}
+.scene{border-radius:12px;overflow:hidden;line-height:0}
+.scene svg{width:100%;height:auto;display:block}
+.stage{font:800 26px/1.1 Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:4px 0 6px}
+.eyb{font-size:13px;color:var(--mute);margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px;font-size:18px;line-height:1}
+.chips span{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:var(--card)}
+.pop{transform-origin:50% 100%;transform-box:fill-box;animation:grow 1s cubic-bezier(.2,1.5,.4,1)}
+@keyframes grow{from{transform:scale(.2);opacity:0}}
+.drive{animation:drive 26s linear infinite}.drive2{animation:drive2 34s linear infinite}
+@keyframes drive{from{transform:translateX(-120px)}to{transform:translateX(420px)}}
+@keyframes drive2{from{transform:translateX(420px)}to{transform:translateX(-160px)}}
+.drift{animation:drift 60s linear infinite}@keyframes drift{from{transform:translateX(-40px)}to{transform:translateX(60px)}}
+.bob{animation:bob 5s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 </style>
@@ -241,31 +251,59 @@ function heat(weeks,fn,color){
  return `<div class="heat" style="grid-template-columns:repeat(${weeks},minmax(0,1fr))">${h}</div>`}
 function weekDots(fn,color){const t=today();return '<div class="dots">'+weekKeys().map((k,i)=>`<span class="${fn(k)?'y':''} ${k===t?'t':''}" style="--dc:${color}">${DOW[i]}</span>`).join('')+'</div>'}
 
-const STAGES=['Semente','Broto','Muda','Arvoreta','Árvore jovem','Flores no chão','Sol da manhã','Frutos','Borboletas','Nova árvore','Passarinho','Jardim cheio','Bosque'];
-const thr=n=>5*n*(n+1)/2;
+const CITY=[['Sua casa','🏠'],['Árvore','🌳'],['Postes de luz','💡'],['Canteiro de flores','🌷'],['Padaria','🥖'],['Casa do vizinho','🏡'],['Praça com banco','🪑'],['Carro','🚗'],['Sobrado','🏘️'],['Escola','🏫'],['Nuvens e passarinhos','☁️'],['Café','☕'],['Prédio','🏢'],['Parque','🌲'],['Ônibus','🚌'],['Biblioteca','📚'],['Prédio alto','🏙️'],['Academia','🏋️'],['Fonte','⛲'],['Torre','🗼'],['Roda-gigante','🎡'],['Balão','🎈'],['Arranha-céu','🌆'],['Festa na cidade','🎉']];
+const thr=n=>Math.round(3*n+.4*n*n);
 function xp(){let n=Object.keys(S.water.days||{}).length+Object.keys(S.train.days).length;for(const k in S.house.done)n+=S.house.done[k].length;for(const h of S.habits)n+=Object.keys(h.days).length;return n}
-function level(x){let l=0;while(l<200&&x>=thr(l+1))l++;return l}
-const stageName=l=>l<STAGES.length?STAGES[l]:'Bosque '+(l-STAGES.length+2);
+function level(x){let l=0;while(l<500&&x>=thr(l+1))l++;return l}
+const stageName=l=>l===0?'Terreno vazio':l<=CITY.length?CITY[l-1][0]:'Cidade viva '+(l-CITY.length+1);
+const nextName=l=>l<CITY.length?CITY[l][1]+' '+CITY[l][0]:'Cidade viva '+(l-CITY.length+2);
 function todayCount(){const t=today();return (waterOK(t)?1:0)+(trainOK(t)?1:0)+doneOn(t).length+S.habits.filter(h=>habOK(h,t)).length}
-function garden(l){
- const G='light-dark(#2f9e68,#3dbb7e)',G2='light-dark(#5cc08a,#58d394)',T='#8a5a2b';let o='';
- const flower=(x,c)=>`<path d="M${x} 128v-9" stroke="${G}" stroke-width="2"/><circle cx="${x}" cy="117" r="4" fill="${c}"/><circle cx="${x}" cy="117" r="1.5" fill="#f2b705"/>`;
- const tree=(x,s)=>{const h=16+s*7,r=10+s*5.5;return `<g class="sway"><rect x="${x-3}" y="${128-h}" width="6" height="${h}" rx="3" fill="${T}"/><circle cx="${x}" cy="${128-h-r*.5}" r="${r}" fill="${G}"/><circle cx="${x-r*.45}" cy="${128-h-r*.2}" r="${r*.6}" fill="${G2}" opacity=".9"/></g>`};
- if(l>=6)o+=`<circle cx="44" cy="34" r="13" fill="#f2b705" opacity=".85"/><circle cx="44" cy="34" r="20" fill="#f2b705" opacity=".15"/>`;
- o+=`<path d="M0 130 Q160 112 320 130 L320 160 L0 160Z" fill="light-dark(#e3efdf,#1d2b22)"/>`;
- if(l>=12)o+=tree(62,2);
- if(l>=9)o+=tree(262,3);
- if(l===0)o+=`<ellipse cx="160" cy="126" rx="6" ry="4" fill="${T}"/>`;
- else if(l===1)o+=`<g class="sway"><path d="M160 128v-14" stroke="${G}" stroke-width="3" stroke-linecap="round"/><ellipse cx="154" cy="114" rx="6" ry="3" fill="${G2}" transform="rotate(-25 154 114)"/><ellipse cx="166" cy="114" rx="6" ry="3" fill="${G2}" transform="rotate(25 166 114)"/></g>`;
- else if(l===2)o+=`<g class="sway"><path d="M160 128v-26" stroke="${G}" stroke-width="3" stroke-linecap="round"/>${[[150,112,-25],[170,108,25],[152,102,-30],[168,98,30]].map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="9" ry="4" fill="${G2}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>`;
- else o+=tree(160,Math.min(l-2,6));
- if(l>=7){const s=Math.min(l-2,6),h=16+s*7,r=10+s*5.5,cy=128-h-r*.5;o+=[[-.4,-.2],[.35,-.35],[.1,.3],[.5,.2]].map(([dx,dy])=>`<circle cx="${160+dx*r}" cy="${cy+dy*r}" r="3.5" fill="#e8492a"/>`).join('')}
- if(l>=5)o+=[[36,'#d6336c'],[84,'#7048e8'],[236,'#d6336c'],[292,'#f2b705']].map(([x,c])=>flower(x,c)).join('');
- if(l>=11)o+=[[20,'#7048e8'],[110,'#f2b705'],[210,'#7048e8'],[306,'#d6336c']].map(([x,c])=>flower(x,c)).join('');
- if(l>=8)o+=`<g transform="translate(228 62)"><ellipse cx="-4" cy="0" rx="5" ry="7" fill="#7048e8" opacity=".85" transform="rotate(-20)"/><ellipse cx="4" cy="0" rx="5" ry="7" fill="#9775fa" opacity=".85" transform="rotate(20)"/></g>`;
- if(l>=10)o+=`<path d="M96 52q6-7 12 0q6-7 12 0" stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round"/>`;
- return `<svg viewBox="0 0 320 160" role="img" aria-label="Jardim no estágio ${esc(stageName(l))}">${o}</svg>`}
-let prevLv=null;
+let fresh=new Set();
+function city(l){
+ const hr=new Date().getHours(),night=hr>=19||hr<6,dusk=!night&&hr>=17;let W=[];
+ const g=(n,f)=>l>=n?`<g class="${fresh.has(n)?'pop':''}">${f()}</g>`:'';
+ const sky=night?['#0f1b3d','#2d3f73']:dusk?['#ff9a6b','#ffe3c6']:['#8fcdfb','#e6f4ff'];
+ const win=(x,y,w,h)=>W.push([x,y,w,h]);
+ const house=(x,w,h,wall,roof)=>{win(x+5,150-h+7,7,7);win(x+w-12,150-h+7,7,7);return `<rect x="${x}" y="${150-h}" width="${w}" height="${h}" fill="${wall}"/><path d="M${x-3} ${150-h}L${x+w/2} ${150-h-w*.42}L${x+w+3} ${150-h}Z" fill="${roof}"/><rect x="${x+w/2-4}" y="138" width="8" height="12" rx="1" fill="#7a4b2a"/>`};
+ const tower=(x,w,h,c,step=11)=>{for(let y=150-h+7;y<144;y+=step)for(let xx=x+4;xx<=x+w-9;xx+=8)win(xx,y,5,6);return `<rect x="${x}" y="${150-h}" width="${w}" height="${h}" fill="${c}"/>`};
+ const tree=(x,y,r)=>`<rect x="${x-2}" y="${y-r}" width="4" height="${r}" fill="#7a4b2a"/><circle cx="${x}" cy="${y-r-r*.5}" r="${r}" fill="#3a9d5d"/><circle cx="${x-r*.35}" cy="${y-r-r*.7}" r="${r*.55}" fill="#5cc07c"/>`;
+ const awn=(x,w,y,c)=>Array.from({length:Math.floor(w/6)},(_,i)=>`<rect x="${x+i*6}" y="${y}" width="6" height="6" fill="${i%2?'#fff':c}"/>`).join('');
+ const lbl=(x,y,t,c)=>`<text x="${x}" y="${y}" text-anchor="middle" style="font:700 5.5px Inter,sans-serif;fill:${c}">${t}</text>`;
+ let o=`<defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="360" height="210" fill="url(#skyg)"/>`;
+ o+=night?[[30,20],[80,46],[140,18],[200,40],[250,14],[340,60],[110,70]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.2" fill="#fff" opacity=".8"/>`).join('')+`<circle cx="306" cy="34" r="12" fill="#f4f1de"/><circle cx="312" cy="30" r="11" fill="${sky[0]}"/>`
+  :`<circle cx="306" cy="36" r="24" fill="#ffd166" opacity=".25"/><circle cx="306" cy="36" r="14" fill="#ffd166"/>`;
+ o+=g(11,()=>`<g class="drift"><g fill="#fff" opacity="${night?.35:.9}"><ellipse cx="60" cy="40" rx="20" ry="8"/><ellipse cx="72" cy="35" rx="12" ry="8"/><ellipse cx="180" cy="26" rx="16" ry="6"/><ellipse cx="190" cy="22" rx="10" ry="6"/></g></g><path d="M118 50q4-5 8 0q4-5 8 0M140 42q3-4 6 0q3-4 6 0" stroke="${night?'#cbd5e1':'#334155'}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`);
+ o+=g(22,()=>`<g class="bob"><ellipse cx="252" cy="46" rx="12" ry="15" fill="#e8492a"/><path d="M252 31v30" stroke="#fff" stroke-width="3" opacity=".7"/><path d="M246 59l2 8M258 59l-2 8" stroke="#7a4b2a"/><rect x="247" y="66" width="10" height="7" rx="1" fill="#a0522d"/></g>`);
+ o+=`<path d="M0 150Q60 112 130 138T262 130T360 136V150H0Z" fill="${night?'#25365e':'#cde7c1'}"/>`;
+ o+=g(21,()=>`<g><path d="M30 150L44 102L58 150" stroke="#8a94a6" stroke-width="2.5" fill="none"/><circle cx="44" cy="102" r="30" fill="none" stroke="#8a94a6" stroke-width="2"/>${Array.from({length:8},(_,i)=>{const a=i*Math.PI/4,x=44+30*Math.cos(a),y=102+30*Math.sin(a);return `<path d="M44 102L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#8a94a6"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${['#e8492a','#f2b705','#1d6ae5','#7048e8'][i%4]}"/>`}).join('')}</g>`);
+ o+=g(23,()=>tower(82,30,128,'#7187ab')+`<rect x="96" y="12" width="2" height="12" fill="#7187ab"/>`);
+ o+=g(13,()=>tower(128,28,72,'#a8bbd3'));
+ o+=g(17,()=>tower(206,30,104,'#8fa6c4'));
+ o+=g(20,()=>tower(262,20,90,'#b3c2d8',13)+`<path d="M262 60L272 40L282 60Z" fill="#8fa6c4"/>`);
+ o+=g(24,()=>`<path d="M0 64Q180 96 360 64" stroke="#7a4b2a" stroke-width=".8" fill="none"/>`+Array.from({length:23},(_,i)=>{const x=8+i*15.3,t=x/360,y=64+4*32*t*(1-t);return `<path d="M${x-4} ${y}L${x+4} ${y}L${x} ${y+8}Z" fill="${['#e8492a','#f2b705','#1d6ae5','#2fbf86','#d6336c'][i%5]}"/>`}).join(''));
+ const wins=a=>a.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="${night?'#ffd76a':'#e6f4ff'}"/>`).join('');
+ o+=wins(W);W=[];
+ o+=g(16,()=>`<rect x="8" y="114" width="40" height="36" fill="#e6d8c2"/><path d="M5 114L28 100L51 114Z" fill="#bfa983"/>${[13,22,31,40].map(x=>`<rect x="${x}" y="120" width="3" height="30" fill="#cdbb9c"/>`).join('')}`);
+ o+=g(10,()=>{win(60,122,8,8);win(75,122,8,8);win(90,122,8,8);return `<rect x="54" y="110" width="52" height="40" fill="#f6d365"/><path d="M50 110L80 92L110 110Z" fill="#c0392b"/><rect x="76" y="138" width="8" height="12" fill="#7a4b2a"/><path d="M80 92V76" stroke="#555" stroke-width="1"/><path d="M80 76h10l-2 3l2 3h-10Z" fill="#2fbf86"/>${lbl(80,136,'ESCOLA','#7a4b2a')}`});
+ o+=g(6,()=>house(112,32,26,'#a8d5ba','#3d7a5c'));
+ o+=g(1,()=>house(150,40,32,'#f4c77d','#d9534f')+`<rect x="178" y="104" width="6" height="12" fill="#a94442"/>`);
+ o+=g(5,()=>{win(203,126,22,9);return `<rect x="198" y="116" width="34" height="34" fill="#ffe3b3"/>${awn(198,34,116,'#e8492a')}<rect x="211" y="138" width="8" height="12" fill="#7a4b2a"/><text x="215" y="114" text-anchor="middle" style="font:700 6px Inter,sans-serif;fill:#7a4b2a">PADARIA</text>`});
+ o+=g(9,()=>{win(243,108,8,8);win(258,108,8,8);win(243,124,8,8);win(258,124,8,8);return `<rect x="238" y="102" width="34" height="48" fill="#f7a8a0"/><path d="M235 102L255 86L275 102Z" fill="#8a3f3a"/><rect x="251" y="138" width="8" height="12" fill="#7a4b2a"/>`});
+ o+=g(12,()=>{win(284,128,24,8);return `<rect x="279" y="120" width="34" height="30" fill="#c9b6f2"/>${awn(279,34,120,'#7048e8')}<text x="296" y="117" text-anchor="middle" style="font:700 6px Inter,sans-serif;fill:#4c2f9e">CAFÉ</text><rect x="292" y="138" width="8" height="12" fill="#7a4b2a"/>`});
+ o+=g(18,()=>{win(322,130,10,8);win(338,130,10,8);return `<rect x="318" y="118" width="38" height="32" fill="#9fc5e8"/><rect x="318" y="114" width="38" height="6" fill="#1d6ae5"/><path d="M327 124h20" stroke="#14171a" stroke-width="2"/><rect x="324" y="121" width="3" height="6" fill="#14171a"/><rect x="347" y="121" width="3" height="6" fill="#14171a"/><rect x="333" y="140" width="8" height="10" fill="#7a4b2a"/>`});
+ o+=`<rect y="150" width="360" height="8" fill="${night?'#4b4d5c':'#ddd6c8'}"/><rect y="158" width="360" height="18" fill="${night?'#3a3f4a':'#5f6670'}"/>`+Array.from({length:12},(_,i)=>`<rect x="${6+i*30}" y="166" width="14" height="2" fill="#f1f1ee" opacity=".7"/>`).join('');
+ o+=g(3,()=>[108,236,316].map(x=>`<path d="M${x} 152V124h6" stroke="#4b5563" stroke-width="2" fill="none"/><circle cx="${x+7}" cy="125" r="2.6" fill="${night?'#ffd76a':'#e5e7eb'}"/>${night?`<circle cx="${x+7}" cy="125" r="12" fill="#ffd76a" opacity=".25"/>`:''}`).join(''));
+ o+=g(8,()=>`<g class="drive"><rect x="0" y="160" width="30" height="9" rx="3" fill="#e8492a"/><path d="M6 160l4-6h11l4 6Z" fill="#e8492a"/><rect x="11" y="155.5" width="9" height="4" fill="#cfe8ff"/><circle cx="7" cy="170" r="3" fill="#222"/><circle cx="23" cy="170" r="3" fill="#222"/></g>`);
+ o+=g(15,()=>`<g class="drive2"><rect x="0" y="152" width="56" height="18" rx="3" fill="#f2b705"/>${[4,14,24,34,44].map(x=>`<rect x="${x}" y="155" width="8" height="6" fill="#cfe8ff"/>`).join('')}<circle cx="12" cy="171" r="3.2" fill="#222"/><circle cx="44" cy="171" r="3.2" fill="#222"/></g>`);
+ o+=`<rect y="176" width="360" height="34" fill="${night?'#35553a':'#a5d98a'}"/>`;
+ o+=g(2,()=>tree(30,204,10));
+ o+=g(4,()=>[56,66,76,86,96,106].map((x,i)=>`<path d="M${x} 200v-7" stroke="#2f7d46" stroke-width="1.5"/><circle cx="${x}" cy="192" r="3.4" fill="${['#d6336c','#f2b705','#7048e8'][i%3]}"/>`).join(''));
+ o+=g(7,()=>`<rect x="168" y="190" width="30" height="3" rx="1" fill="#8a5a2b"/><rect x="168" y="185" width="30" height="3" rx="1" fill="#8a5a2b"/><rect x="171" y="193" width="2" height="7" fill="#5b3a1d"/><rect x="193" y="193" width="2" height="7" fill="#5b3a1d"/>`+tree(146,204,8));
+ o+=g(19,()=>`<ellipse cx="240" cy="200" rx="18" ry="5" fill="#7fb3e0"/><ellipse cx="240" cy="198" rx="14" ry="3" fill="#bfe0ff"/><path d="M240 196v-12M240 184q-8 2-10 10M240 184q8 2 10 10" stroke="#7fb3e0" stroke-width="1.6" fill="none"/>`);
+ o+=g(14,()=>tree(300,206,11)+tree(338,206,13)+`<circle cx="320" cy="202" r="6" fill="#4caf6d"/>`);
+ if(night)o+=`<rect width="360" height="210" fill="#0b1430" opacity=".28"/>`;
+ o+=wins(W);
+ return `<svg viewBox="0 0 360 210" role="img" aria-label="Sua cidade: ${esc(stageName(l))}">${o}</svg>`}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
 const strip=(fn)=>'<div class="strip">'+weekKeys().map(k=>`<i class="${fn(k)?'y':''}"></i>`).join('')+'</div>';
 function slots(n,g){return '<div class="slots">'+Array.from({length:g},(_,i)=>`<i class="${i<n?'y':''}"></i>`).join('')+(n>g?`<span>+${n-g}</span>`:'')+'</div>'}
@@ -279,10 +317,12 @@ function home(){
  <div class="hdr-r"><span class="pill">Hoje · ${tc} ${tc===1?'cuidado':'cuidados'}</span><button class="lnk" data-act="logout">Sair</button></div></div>
  ${S.sample?'<div class="wrap note" style="margin-top:12px">Alguns blocos mostram dados de exemplo. <button data-act="reset">Apagar exemplos</button></div>':''}</header>
  <section class="band" style="padding-top:8px"><div class="wrap dash">
- <article class="tile static s2" style="--ac:var(--casa)"><div class="th"><span class="dot"></span>Meu jardim<span class="meta">nível ${lv}</span></div>
-  <div class="gard">${garden(lv)}<div><p class="stage">${esc(stageName(lv))}</p><p class="mute" style="margin:0;font-size:14px">${x} ${x===1?'cuidado':'cuidados'} até agora</p>
-  <div class="bar"><i style="width:${Math.round((x-a0)/(a1-a0)*100)}%"></i></div><p style="margin:0;font-size:14px">Mais ${a1-x} até: <b>${esc(stageName(lv+1))}</b></p>
-  <p class="mute" style="margin:10px 0 0;font-size:13px">Cada coisa que você faz soma aqui. O jardim só cresce, nunca murcha.</p></div></div></article>
+ <article class="tile static s4" style="--ac:var(--casa)"><div class="th"><span class="dot"></span>Minha cidade<span class="meta">${Math.min(lv,CITY.length)} de ${CITY.length} construções</span></div>
+  <div class="cityw"><div class="scene">${city(lv)}</div><div><p class="eyb">Última conquista</p><p class="stage">${lv&&lv<=CITY.length?CITY[lv-1][1]+' ':''}${esc(stageName(lv))}</p>
+  <p class="mute" style="margin:0;font-size:14px">${x} ${x===1?'cuidado':'cuidados'} até agora</p>
+  <div class="bar"><i style="width:${Math.round((x-a0)/(a1-a0)*100)}%"></i></div><p style="margin:0;font-size:14px">Mais ${a1-x} até: <b>${esc(nextName(lv))}</b></p>
+  <div class="chips">${CITY.slice(0,Math.min(lv,CITY.length)).map(([n,e])=>`<span title="${esc(n)}">${e}</span>`).join('')}</div>
+  <p class="mute" style="margin:12px 0 0;font-size:13px">Cada cuidado constrói um pouco. A cidade só cresce, nunca perde nada.</p></div></div></article>
  <article class="tile" data-go="agua" style="--ac:var(--agua)"><div class="th"><span class="dot"></span>Água<span class="meta">${L(S.water.goal)}/dia</span></div>
   <div class="kpi">${wtot}<small>${wtot===1?'dia':'dias'} com ${L(S.water.goal)} no total</small></div>${btn(waterOK(t),'wd',t,'✓ Bebi hoje','Marcar hoje')}</article>
  <article class="tile" data-go="treino" style="--ac:var(--treino)"><div class="th"><span class="dot"></span>Treino<span class="meta">${g}x/semana</span></div>
@@ -301,7 +341,7 @@ function head(title,color,inner){return `<header class="band dt" style="--c:${co
 
 function agua(){
  const t=today(),y=waterOK(t),tot=Object.keys(S.water.days||{}).length;
- return head('Água','var(--agua)',`<div class="dtg"><div><span class="big">${tot} ${tot===1?'dia':'dias'}</span><p style="margin:6px 0 0;font-size:17px">bebendo ${L(S.water.goal)} no total. Cada dia soma no seu jardim.</p></div>
+ return head('Água','var(--agua)',`<div class="dtg"><div><span class="big">${tot} ${tot===1?'dia':'dias'}</span><p style="margin:6px 0 0;font-size:17px">bebendo ${L(S.water.goal)} no total. Cada dia soma na sua cidade.</p></div>
   <div><div class="acts"><button class="${y?'on':'ghost'}" data-act="wd" data-k="${t}">${y?'Bebi hoje ✓':'Marcar hoje'}</button></div></div></div>`)+
  `<section class="band" style="--c:var(--agua)"><div class="wrap two"><div class="panel sec">${noteBox('water','var(--agua)')}
   ${pastForm('wdate','var(--agua)','Marcar dia')}<div><h2>Últimos dias marcados</h2>${doneList(Object.keys(S.water.days||{}),'water','wdel','Nenhum dia marcado ainda.')}</div></div>
@@ -332,14 +372,14 @@ function treino(){
 function casa(){
  const t=today(),dd=daily(),dn=dd.filter(x=>doneOn(t).includes(x.id)).length;
  const li=(x,y)=>`<li><button class="chk ${y?'y':''}" data-act="task" data-id="${esc(x.id)}" aria-label="${y?'Desmarcar':'Marcar'} ${esc(x.n)}">${y?'✓':''}</button><span class="nm">${esc(x.n)}</span><button class="x" data-act="tdel" data-id="${esc(x.id)}" aria-label="Remover tarefa">×</button></li>`;
- return head('Tarefas de casa','var(--casa)',`<div class="dtg"><div><span class="big">${doneOn(t).length}</span><p style="margin:6px 0 0;font-size:17px">${doneOn(t).length===1?'tarefa feita':'tarefas feitas'} hoje. Cada uma soma no seu jardim.</p></div></div>`)+
+ return head('Tarefas de casa','var(--casa)',`<div class="dtg"><div><span class="big">${doneOn(t).length}</span><p style="margin:6px 0 0;font-size:17px">${doneOn(t).length===1?'tarefa feita':'tarefas feitas'} hoje. Cada uma soma na sua cidade.</p></div></div>`)+
  `<section class="band" style="--c:var(--casa)"><div class="wrap" style="max-width:720px"><div class="panel sec"><div><h2>Todo dia</h2><ul class="list">${dd.map(x=>li(x,doneOn(t).includes(x.id))).join('')||'<li class="mute">Nenhuma tarefa diária.</li>'}</ul></div>
   <div><h2>Uma vez por semana</h2><ul class="list">${weekly().map(x=>li(x,weeklyDone(x))).join('')||'<li class="mute">Nenhuma tarefa semanal.</li>'}</ul></div>
   <form data-f="task" class="inl"><input id="tn" name="n" placeholder="Nova tarefa" required maxlength="40" aria-label="Nova tarefa"><select id="tf" name="f" aria-label="Frequência"><option value="d">Todo dia</option><option value="s">Semanal</option></select><button style="background:var(--casa);color:#fff">Adicionar</button></form></div></div></section>`}
 
 function habit(h){
  const t=today(),y=habOK(h,t),st=Object.keys(h.days).length;
- return head(esc(h.n),h.c,`<div class="dtg"><div><span class="big">${st} ${st===1?'vez':'vezes'}</span><p style="margin:6px 0 0;font-size:17px">no total. Cada vez soma no seu jardim.</p></div>
+ return head(esc(h.n),h.c,`<div class="dtg"><div><span class="big">${st} ${st===1?'vez':'vezes'}</span><p style="margin:6px 0 0;font-size:17px">no total. Cada vez soma na sua cidade.</p></div>
   <div><div class="acts"><button class="${y?'on':'ghost'}" data-act="hab" data-id="${esc(h.id)}">${y?'Feito hoje ✓':'Marcar hoje'}</button></div></div></div>`)+
  `<section class="band" style="--c:${h.c}"><div class="wrap sec"><div class="panel"><h2>Últimas vezes</h2>${doneList(Object.keys(h.days),'h-'+h.id,'','Nenhuma vez marcada ainda.')}</div>
   <div><button class="danger" data-act="hdel" data-id="${esc(h.id)}">Remover este hábito</button></div></div></section>`}
@@ -363,11 +403,14 @@ function drawChart(){
 
 const app=document.getElementById('app');
 function render(){
- if(!pw){app.innerHTML=lock();document.title='Painel Evando Júnior';prevLv=null;return}
- const lv=level(xp());if(prevLv!==null&&lv>prevLv)toast('Novo no seu jardim: '+stageName(lv)+' 🌱');prevLv=lv;
+ if(!pw){app.innerHTML=lock();document.title='Painel Evando Júnior';return}
+ {const lv=level(xp()),SK='painel-cidade-visto',sv=localStorage.getItem(SK),seen=sv===null?lv:Number(sv);fresh=new Set();
+  if(lv>seen){for(let n=seen+1;n<=lv;n++)fresh.add(n);toast(lv<=CITY.length?'Nova na sua cidade: '+CITY[lv-1][1]+' '+CITY[lv-1][0]:'Sua cidade cresceu! 🎉')}
+  try{localStorage.setItem(SK,String(lv))}catch(e){}}
  const r=location.hash.slice(1),h=r.startsWith('h-')&&S.habits.find(x=>'h-'+x.id===r);
  app.innerHTML=r==='agua'?agua():r==='treino'?treino():r==='casa'?casa():h?habit(h):home();
  document.title=r==='agua'?'Água · Painel':r==='treino'?'Treino · Painel':r==='casa'?'Casa · Painel':h?h.n+' · Painel':'Painel Evando Júnior';
+ fresh=new Set();
  if(route!==r){window.scrollTo(0,0);route=r}
  if(ro){ro.disconnect();ro=null}
  const c=document.getElementById('chart');if(c){ro=new ResizeObserver(drawChart);ro.observe(c)}}
