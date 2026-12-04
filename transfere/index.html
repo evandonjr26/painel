@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0f11">
+<meta name="robots" content="noindex">
+<title>Transfere Fácil</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0f11;--card:#1b1d21;--line:#2c2f35;--tx:#f2f2f0;--mu:#9a9ca3;--ac:#f5b82e;--ok:#35c27a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em}
+.wrap{max-width:560px;margin:0 auto;padding:max(24px,env(safe-area-inset-top)) 20px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:16px}
+.mute{color:var(--mu)}
+button,.btn{font:600 16px Inter,sans-serif;border:0;border-radius:14px;padding:13px 18px;background:var(--ac);color:#1a1300;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.sec,.btn.sec{background:#2a2d33;color:var(--tx)}
+button:disabled{opacity:.5}
+input,textarea{font:500 16px Inter,sans-serif;background:#0b0c0e;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%}
+input.cd{font:600 24px Inter;letter-spacing:.2em;text-align:center}
+textarea{min-height:90px;resize:vertical}
+.tabs{display:flex;background:#16181b;border:1px solid var(--line);border-radius:14px;padding:4px;margin-top:18px}
+.tabs button{flex:1;background:none;color:var(--mu);padding:10px}.tabs button.on{background:#2a2d33;color:var(--tx)}
+.drop{display:block;border:2px dashed var(--line);border-radius:18px;padding:26px;text-align:center;cursor:pointer}.drop.over{border-color:var(--ac)}
+.code{font:800 48px Archivo,sans-serif;letter-spacing:.12em;line-height:1.1}
+.f{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.f:last-child{border:0}
+.f .nm{flex:1;min-width:0;overflow-wrap:anywhere}.f img{width:52px;height:52px;object-fit:cover;border-radius:10px}
+.bar{height:6px;background:#2a2d33;border-radius:9px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .2s}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0c0e;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0 0;font:15px/1.5 Inter}
+.err{color:#ff7a6b}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 style="margin:0">Transfere Fácil</h1>
+  <p class="mute" style="margin:4px 0 0">Passe arquivos e textos entre celular e computador. Tudo some sozinho em 1 hora.</p>
+  <div class="tabs"><button id="t1" class="on">Enviar</button><button id="t2">Receber</button></div>
+  <div id="v"></div>
+</div>
+<script>
+const Q=new URLSearchParams(location.search);
+const API=(Q.get('api')||'https://ferramentas-api.evandojunior.workers.dev').replace(/\/$/,'');
+const $=s=>document.querySelector(s),V=$('#v');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const kb=n=>n<1024?n+' B':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
+const TXT='text/plain;texto';
+let tab='env',sent=null,queue=[];
+
+function setTab(t){tab=t;$('#t1').classList.toggle('on',t==='env');$('#t2').classList.toggle('on',t==='rec');t==='env'?enviar():receber()}
+$('#t1').onclick=()=>setTab('env');$('#t2').onclick=()=>setTab('rec');
+
+function up(body,name,type,code,onp){
+  return new Promise((res,rej)=>{
+    const x=new XMLHttpRequest();x.open('POST',API+'/envio');
+    x.setRequestHeader('Content-Type',type||'application/octet-stream');x.setRequestHeader('X-Name',encodeURIComponent(name));
+    if(code)x.setRequestHeader('X-Code',code);
+    x.upload.onprogress=e=>e.lengthComputable&&onp(e.loaded/e.total);
+    x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}x.status===200?res(j):rej(j.error||'Erro ao enviar')};
+    x.onerror=()=>rej('Sem conexão');x.send(body);
+  });
+}
+
+function enviar(){
+  if(sent)return enviado();
+  V.innerHTML=`<div class="card"><label class="drop" id="dr"><input type="file" id="fi" multiple hidden>
+    <div style="font-size:18px;font-weight:600">Escolher arquivos</div><div class="mute" style="font-size:14px">fotos, PDFs, documentos… até 25 MB cada</div></label>
+    <p class="mute" style="margin:16px 0 6px">ou cole um texto / link:</p><textarea id="tx" placeholder="Escreva ou cole aqui"></textarea>
+    <button id="go" style="width:100%;margin-top:12px">Enviar</button><div id="st"></div></div>`;
+  const fi=$('#fi'),dr=$('#dr');
+  const pick=fs=>{queue=[...fs];$('#st').innerHTML=queue.length?`<p class="mute" style="margin:10px 0 0">${queue.length} arquivo(s): ${esc(queue.map(f=>f.name).join(', '))}</p>`:''};
+  fi.onchange=()=>pick(fi.files);
+  dr.ondragover=e=>{e.preventDefault();dr.classList.add('over')};dr.ondragleave=()=>dr.classList.remove('over');
+  dr.ondrop=e=>{e.preventDefault();dr.classList.remove('over');pick(e.dataTransfer.files)};
+  $('#go').onclick=async()=>{
+    const t=$('#tx').value.trim(),items=[...queue.map(f=>({b:f,n:f.name,ty:f.type,s:f.size}))];
+    if(t)items.unshift({b:new Blob([t]),n:'Texto',ty:TXT,s:t.length});
+    if(!items.length)return $('#st').innerHTML='<p class="err">Escolha um arquivo ou escreva um texto.</p>';
+    const big=items.find(i=>i.s>25*1024*1024-1024);if(big)return $('#st').innerHTML=`<p class="err">“${esc(big.n)}” passa de 25 MB.</p>`;
+    $('#go').disabled=true;let code='',done=0;const tot=items.reduce((a,i)=>a+i.s,0)||1;
+    try{
+      for(const it of items){
+        $('#st').innerHTML=`<p class="mute" style="margin:10px 0 0">Enviando ${esc(it.n)}…</p><div class="bar"><i id="pb"></i></div>`;
+        const j=await up(it.b,it.n,it.ty,code,p=>{const e=$('#pb');if(e)e.style.width=Math.round((done+p*it.s)/tot*100)+'%'});
+        code=j.code;done+=it.s;sent=j;
+      }
+      queue=[];enviado();
+    }catch(e){$('#st').innerHTML=`<p class="err">${esc(e)}</p>`;$('#go').disabled=false}
+  };
+}
+function enviado(){
+  const link=`${location.origin}${location.pathname}?c=${sent.code}`;
+  V.innerHTML=`<div class="card" style="text-align:center"><p class="mute" style="margin:0">No outro aparelho, toque em <b>Receber</b> e digite:</p>
+  <div class="code" style="margin:8px 0">${sent.code}</div><p class="mute" style="margin:0;font-size:14px">${sent.files.length} item(ns) · vale por 1 hora</p>
+  <div style="display:flex;gap:10px;margin-top:16px"><button class="sec" id="cp" style="flex:1">Copiar link</button><button id="nv" style="flex:1">Enviar outro</button></div></div>`;
+  $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(link);$('#cp').textContent='Link copiado'}catch(e){prompt('Copie o link:',link)}};
+  $('#nv').onclick=()=>{sent=null;enviar()};
+}
+
+function receber(pre){
+  V.innerHTML=`<form class="card" id="fm"><p class="mute" style="margin:0 0 10px">Digite o código que apareceu no outro aparelho.</p>
+  <input class="cd" id="cd" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" autocomplete="off" value="${esc(pre||'')}">
+  <button style="width:100%;margin-top:12px">Abrir</button></form><div id="ls"></div>`;
+  $('#fm').onsubmit=e=>{e.preventDefault();abrir($('#cd').value.replace(/\D/g,''))};
+  if(pre)abrir(pre);
+}
+async function abrir(c){
+  const ls=$('#ls');if(c.length!==6)return ls.innerHTML='<p class="err">O código tem 6 números.</p>';
+  ls.innerHTML='<p class="mute">Procurando…</p>';
+  try{
+    const r=await fetch(`${API}/envio/${c}`,{cache:'no-store'}),j=await r.json();
+    if(!r.ok)return ls.innerHTML=`<p class="err">${esc(j.error||'Não encontrado')}</p>`;
+    ls.innerHTML=`<div class="card">${j.files.map(f=>`<div class="f" data-i="${f.id}">${f.type===TXT?'':`<span class="pv"></span>`}<div class="nm">${f.type===TXT?'<b>Texto</b><pre>…</pre>':`<b>${esc(f.name)}</b><div class="mute" style="font-size:14px">${kb(f.size)}</div>`}</div><button class="sec">${f.type===TXT?'Copiar':'Baixar'}</button></div>`).join('')}</div>`;
+    for(const f of j.files){
+      const row=ls.querySelector(`[data-i="${f.id}"]`),btn=row.querySelector('button'),url=`${API}/envio/${c}/${f.id}`;
+      if(f.type===TXT){
+        const t=await (await fetch(url)).text();row.querySelector('pre').textContent=t;
+        const lk=/^https?:\/\/\S+$/.test(t.trim());
+        if(lk){const a=document.createElement('a');a.href=t.trim();a.target='_blank';a.rel='noopener';a.className='btn';a.textContent='Abrir link';a.style.marginTop='8px';row.querySelector('.nm').appendChild(a)}
+        btn.onclick=async()=>{try{await navigator.clipboard.writeText(t);btn.textContent='Copiado'}catch(e){prompt('Copie:',t)}};
+      }else{
+        btn.onclick=async()=>{
+          btn.disabled=true;btn.textContent='Baixando…';
+          try{const b=await (await fetch(url)).blob(),file=new File([b],f.name,{type:f.type});
+            // no celular, tenta abrir o menu de salvar/compartilhar; senão, baixa direto
+            if(navigator.canShare&&navigator.canShare({files:[file]})&&/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)){try{await navigator.share({files:[file]})}catch(e){}}
+            else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+            btn.textContent='Baixar de novo';
+          }catch(e){btn.textContent='Tentar de novo'}btn.disabled=false;
+        };
+        if(/^image\//.test(f.type)&&f.size<8e6)fetch(url).then(r=>r.blob()).then(b=>{const i=new Image();i.src=URL.createObjectURL(b);i.alt='';row.querySelector('.pv').replaceWith(i)}).catch(()=>{});
+        else row.querySelector('.pv').remove();
+      }
+    }
+  }catch(e){ls.innerHTML='<p class="err">Sem conexão. Tente de novo.</p>'}
+}
+
+Q.get('c')?(setTab('rec'),receber(Q.get('c').replace(/\D/g,''))):setTab('env');
+</script>
+</body>
+</html>

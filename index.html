@@ -190,9 +190,9 @@ const ddmm=k=>{const d=parse(k);return pad(d.getDate())+'/'+pad(d.getMonth()+1)}
 const COLORS=['#7048e8','#d6336c','#0b8fa3','#8a5a2b','#2f5bd3'];
 const DOW=['S','T','Q','Q','S','S','D'];
 const TOOLS=[
- ['LinkAula · Controle','Controle a apresentação pelo celular','https://linkaula-evando.evexplica.chatgpt.site/?controle'],
- ['LinkAula · Projeção','Exiba a aula no computador','https://linkaula-evando.evexplica.chatgpt.site/?exibir&projetar-aqui'],
- ['Transfere Fácil','Arquivos entre dispositivos','https://transfere-facil-evando.evexplica.chatgpt.site']];
+ ['LinkAula · Controle','Controle a apresentação pelo celular','/linkaula/?controle'],
+ ['LinkAula · Projeção','Exiba a aula no computador','/linkaula/?exibir'],
+ ['Transfere Fácil','Arquivos entre dispositivos','/transfere/']];
 
 function hist(){const o={},d=new Date(2026,9,26,12);for(let i=0;i<39;i++){o[key(d)]=1;d.setDate(d.getDate()+1)}return o}
 function mig(v){if(v&&v.water&&!v.water.days){v.water.days=hist();v.water.goal=3000}
