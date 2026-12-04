@@ -152,6 +152,7 @@ footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .list{list-style:none;margin:0;padding:0}
 .list li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .list li:last-child{border:0}
+.list.scroll{max-height:360px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
 .chk{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--c);background:transparent;flex:none;font-size:20px;color:#fff}
 .chk.y{background:var(--c)}
 .list .nm{flex:1}
@@ -235,7 +236,7 @@ function noteBox(kind,color){const n=notesOf(kind)[today()]||'';return `<div><h2
 function dayList(fn,act,kind){return `<ul class="list">${Array.from({length:14},(_,i)=>key(ago(i))).map(k=>{const v=fn(k),n=notesOf(kind)[k];
  return `<li style="align-items:flex-start"><button class="chk ${v?'y':''}" data-act="${act}" data-k="${k}" aria-label="${v?'Desmarcar':'Marcar'} ${dayName(k)}">${v?'✓':''}</button><span class="nm" style="padding-top:10px">${dayName(k)}${n?`<span class="note-q">“${esc(n)}”</span>`:''}</span></li>`}).join('')}</ul>`}
 function pastForm(f,color,label){return `<div><h2>Esqueceu de marcar?</h2><form data-f="${f}" class="inl"><input name="d" type="date" max="${today()}" value="${key(ago(1))}" required aria-label="Dia"><button style="background:${color};color:#fff">${label}</button></form></div>`}
-function doneList(keys,kind,del,empty){const ks=keys.sort().reverse().slice(0,12),o=notesOf(kind);return ks.length?`<ul class="list">${ks.map(k=>`<li style="align-items:flex-start"><span class="nm" style="padding-top:10px">${dayName(k)}${o[k]?`<span class="note-q">“${esc(o[k])}”</span>`:''}</span>${del?`<button class="x" data-act="${del}" data-k="${k}" aria-label="Remover ${ddmm(k)}">×</button>`:''}</li>`).join('')}</ul>`:`<p class="mute" style="margin:0">${empty}</p>`}
+function doneList(keys,kind,del,empty){const ks=keys.sort().reverse(),o=notesOf(kind);return ks.length?`<p class="mute" style="margin:0 0 6px;font-size:13px">${ks.length} dias · role para ver todos</p><ul class="list scroll">${ks.map(k=>`<li style="align-items:flex-start"><span class="nm" style="padding-top:10px">${dayName(k)}${o[k]?`<span class="note-q">“${esc(o[k])}”</span>`:''}</span>${del?`<button class="x" data-act="${del}" data-k="${k}" aria-label="Remover ${ddmm(k)}">×</button>`:''}</li>`).join('')}</ul>`:`<p class="mute" style="margin:0">${empty}</p>`}
 function allNotes(kind){const o=notesOf(kind),ks=Object.keys(o).sort().reverse().slice(0,30);return ks.length?`<ul class="list">${ks.map(k=>`<li style="display:block"><b>${ddmm(k)}</b><span class="note-q">${esc(o[k])}</span></li>`).join('')}</ul>`:'<p class="mute" style="margin:0">Nenhuma anotação ainda.</p>'}
 const weeklyDone=t=>weekKeys().some(k=>doneOn(k).includes(t.id));
 const waterOK=k=>!!(S.water.days&&S.water.days[k]);
@@ -371,7 +372,7 @@ function agua(){
  return head('Água','var(--agua)',`<div class="dtg"><div><span class="big">${tot} ${tot===1?'dia':'dias'}</span><p style="margin:6px 0 0;font-size:17px">bebendo ${L(S.water.goal)} no total. Cada dia soma na sua cidade.</p></div>
   <div><div class="acts"><button class="${y?'on':'ghost'}" data-act="wd" data-k="${t}">${y?'Bebi hoje ✓':'Marcar hoje'}</button></div></div></div>`)+
  `<section class="band" style="--c:var(--agua)"><div class="wrap two"><div class="panel sec">${noteBox('water','var(--agua)')}
-  ${pastForm('wdate','var(--agua)','Marcar dia')}<div><h2>Últimos dias marcados</h2>${doneList(Object.keys(S.water.days||{}),'water','wdel','Nenhum dia marcado ainda.')}</div></div>
+  ${pastForm('wdate','var(--agua)','Marcar dia')}<div><h2>Dias marcados</h2>${doneList(Object.keys(S.water.days||{}),'water','wdel','Nenhum dia marcado ainda.')}</div></div>
   <div class="panel sec">
   <div><h2>Todas as anotações</h2>${allNotes('water')}</div>
   <div><h2>Meta diária</h2><form data-f="goal" class="inl"><input id="goal" name="g" type="number" min="0.5" max="6" step="0.5" value="${S.water.goal/1000}" aria-label="Meta em litros"><span>litros</span><button style="background:var(--agua);color:#fff">Salvar</button></form></div></div></div></section>`}
