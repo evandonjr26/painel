@@ -250,7 +250,7 @@ function todayCount(){const t=today();return (waterOK(t)?1:0)+(trainOK(t)?1:0)+d
 function garden(l){
  const G='light-dark(#2f9e68,#3dbb7e)',G2='light-dark(#5cc08a,#58d394)',T='#8a5a2b';let o='';
  const flower=(x,c)=>`<path d="M${x} 128v-9" stroke="${G}" stroke-width="2"/><circle cx="${x}" cy="117" r="4" fill="${c}"/><circle cx="${x}" cy="117" r="1.5" fill="#f2b705"/>`;
- const tree=(x,s)=>{const h=16+s*8,r=10+s*6;return `<g class="sway"><rect x="${x-3}" y="${128-h}" width="6" height="${h}" rx="3" fill="${T}"/><circle cx="${x}" cy="${128-h-r*.5}" r="${r}" fill="${G}"/><circle cx="${x-r*.45}" cy="${128-h-r*.2}" r="${r*.6}" fill="${G2}" opacity=".9"/></g>`};
+ const tree=(x,s)=>{const h=16+s*7,r=10+s*5.5;return `<g class="sway"><rect x="${x-3}" y="${128-h}" width="6" height="${h}" rx="3" fill="${T}"/><circle cx="${x}" cy="${128-h-r*.5}" r="${r}" fill="${G}"/><circle cx="${x-r*.45}" cy="${128-h-r*.2}" r="${r*.6}" fill="${G2}" opacity=".9"/></g>`};
  if(l>=6)o+=`<circle cx="44" cy="34" r="13" fill="#f2b705" opacity=".85"/><circle cx="44" cy="34" r="20" fill="#f2b705" opacity=".15"/>`;
  o+=`<path d="M0 130 Q160 112 320 130 L320 160 L0 160Z" fill="light-dark(#e3efdf,#1d2b22)"/>`;
  if(l>=12)o+=tree(62,2);
@@ -259,7 +259,7 @@ function garden(l){
  else if(l===1)o+=`<g class="sway"><path d="M160 128v-14" stroke="${G}" stroke-width="3" stroke-linecap="round"/><ellipse cx="154" cy="114" rx="6" ry="3" fill="${G2}" transform="rotate(-25 154 114)"/><ellipse cx="166" cy="114" rx="6" ry="3" fill="${G2}" transform="rotate(25 166 114)"/></g>`;
  else if(l===2)o+=`<g class="sway"><path d="M160 128v-26" stroke="${G}" stroke-width="3" stroke-linecap="round"/>${[[150,112,-25],[170,108,25],[152,102,-30],[168,98,30]].map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="9" ry="4" fill="${G2}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>`;
  else o+=tree(160,Math.min(l-2,6));
- if(l>=7){const s=Math.min(l-2,6),h=16+s*8,r=10+s*6,cy=128-h-r*.5;o+=[[-.4,-.2],[.35,-.35],[.1,.3],[.5,.2]].map(([dx,dy])=>`<circle cx="${160+dx*r}" cy="${cy+dy*r}" r="3.5" fill="#e8492a"/>`).join('')}
+ if(l>=7){const s=Math.min(l-2,6),h=16+s*7,r=10+s*5.5,cy=128-h-r*.5;o+=[[-.4,-.2],[.35,-.35],[.1,.3],[.5,.2]].map(([dx,dy])=>`<circle cx="${160+dx*r}" cy="${cy+dy*r}" r="3.5" fill="#e8492a"/>`).join('')}
  if(l>=5)o+=[[36,'#d6336c'],[84,'#7048e8'],[236,'#d6336c'],[292,'#f2b705']].map(([x,c])=>flower(x,c)).join('');
  if(l>=11)o+=[[20,'#7048e8'],[110,'#f2b705'],[210,'#7048e8'],[306,'#d6336c']].map(([x,c])=>flower(x,c)).join('');
  if(l>=8)o+=`<g transform="translate(228 62)"><ellipse cx="-4" cy="0" rx="5" ry="7" fill="#7048e8" opacity=".85" transform="rotate(-20)"/><ellipse cx="4" cy="0" rx="5" ry="7" fill="#9775fa" opacity=".85" transform="rotate(20)"/></g>`;
