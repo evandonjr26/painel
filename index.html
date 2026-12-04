@@ -131,6 +131,7 @@ input,select{min-height:44px;border:1.5px solid var(--line);background:var(--bg)
 @keyframes drive2{from{transform:translateX(420px)}to{transform:translateX(-160px)}}
 .drift{animation:drift 60s linear infinite}@keyframes drift{from{transform:translateX(-40px)}to{transform:translateX(60px)}}
 .bob{animation:bob 5s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 </style>
@@ -193,7 +194,9 @@ const TOOLS=[
  ['Transfere Fácil','Arquivos entre dispositivos','https://transfere-facil-evando.evexplica.chatgpt.site']];
 
 function hist(){const o={},d=new Date(2026,9,27,12);for(let i=0;i<39;i++){o[key(d)]=1;d.setDate(d.getDate()+1)}return o}
-function mig(v){if(v&&v.water&&!v.water.days){v.water.days=hist();v.water.goal=3000}return v}
+function mig(v){if(v&&v.water&&!v.water.days){v.water.days=hist();v.water.goal=3000}
+ if(v&&v.sample){v.train={days:Object.fromEntries(Object.entries((v.train&&v.train.days)||{}).filter(([k])=>k>='2026-12-04')),sets:[],goal:(v.train&&v.train.goal)||2};v.house={tasks:[],done:{}};v.sample=false}
+ return v}
 function blank(){return{water:{goal:3000,log:{},days:hist()},train:{days:{},sets:[]},house:{tasks:[{id:'t1',n:'Lavar a louça',f:'d'},{id:'t2',n:'Arrumar a cama',f:'d'},{id:'t3',n:'Tirar o lixo',f:'d'},{id:'t4',n:'Limpar o banheiro',f:'s'},{id:'t5',n:'Lavar roupa',f:'s'}],done:{}},habits:[],sample:false}}
 function seed(){
  let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;
@@ -212,7 +215,7 @@ let pw=localStorage.getItem(TK)||'',timer=null,dirty=false,lockMsg='';
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}dirty=true;clearTimeout(timer);timer=setTimeout(push,800)}
 async function push(keep){if(!pw)return;clearTimeout(timer);try{const r=await fetch(API,{method:'PUT',keepalive:!!keep,headers:{Authorization:'Bearer '+pw,'Content-Type':'application/json'},body:JSON.stringify(S)});if(r.ok)dirty=false;else if(r.status===401)logout('A senha mudou. Entre de novo.')}catch(e){}}
 async function pull(p){const r=await fetch(API,{headers:{Authorization:'Bearer '+p},cache:'no-store'});if(!r.ok){const j=await r.json().catch(()=>({}));throw j.error||'Erro ao conectar'}return r.json()}
-async function sync(){if(!pw||dirty)return;try{const v=await pull(pw);if(v&&v.water&&!dirty&&JSON.stringify(v)!==JSON.stringify(S)){const m=!v.water.days;S=mig(v);if(m)save();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render()}}catch(e){if(e==='Senha incorreta')logout('A senha mudou. Entre de novo.')}}
+async function sync(){if(!pw||dirty)return;try{const v=await pull(pw);if(v&&v.water&&!dirty&&JSON.stringify(v)!==JSON.stringify(S)){const b0=JSON.stringify(v);S=mig(v);if(JSON.stringify(S)!==b0)save();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render()}}catch(e){if(e==='Senha incorreta')logout('A senha mudou. Entre de novo.')}}
 function logout(m){pw='';lockMsg=m||'';try{localStorage.removeItem(TK);localStorage.removeItem(K)}catch(e){}S=seed();render()}
 function lock(){return `<div class="band"><div class="wrap" style="max-width:420px;padding-top:8vh"><h1>Evando Júnior</h1><p class="sub">Painel pessoal. Digite a senha para entrar.</p>
  <form data-f="login" class="inl" style="margin-top:20px"><input id="pw" name="p" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Senha" required aria-label="Senha"><button style="background:var(--ink);color:var(--bg)">Entrar</button></form>
@@ -251,13 +254,17 @@ function heat(weeks,fn,color){
  return `<div class="heat" style="grid-template-columns:repeat(${weeks},minmax(0,1fr))">${h}</div>`}
 function weekDots(fn,color){const t=today();return '<div class="dots">'+weekKeys().map((k,i)=>`<span class="${fn(k)?'y':''} ${k===t?'t':''}" style="--dc:${color}">${DOW[i]}</span>`).join('')+'</div>'}
 
-const CITY=[['Sua casa','🏠'],['Árvore','🌳'],['Postes de luz','💡'],['Canteiro de flores','🌷'],['Padaria','🥖'],['Casa do vizinho','🏡'],['Praça com banco','🪑'],['Carro','🚗'],['Sobrado','🏘️'],['Escola','🏫'],['Nuvens e passarinhos','☁️'],['Café','☕'],['Prédio','🏢'],['Parque','🌲'],['Ônibus','🚌'],['Biblioteca','📚'],['Prédio alto','🏙️'],['Academia','🏋️'],['Fonte','⛲'],['Torre','🗼'],['Roda-gigante','🎡'],['Balão','🎈'],['Arranha-céu','🌆'],['Festa na cidade','🎉']];
-const thr=n=>Math.round(3*n+.4*n*n);
-function xp(){let n=Object.keys(S.water.days||{}).length+Object.keys(S.train.days).length;for(const k in S.house.done)n+=S.house.done[k].length;for(const h of S.habits)n+=Object.keys(h.days).length;return n}
+const CITY=[['Sua casa','🏠'],['Árvore','🌳'],['Postes de luz','💡'],['Canteiro de flores','🌷'],['Padaria','🥖'],['Casa do vizinho','🏡'],['Praça com banco','🪑'],['Carro','🚗'],['Sobrado','🏘️'],['Escola','🏫'],['Nuvens e passarinhos','☁️'],['Café','☕'],['Prédio','🏢'],['Parque','🌲'],['Ônibus','🚌'],['Biblioteca','📚'],['Prédio alto','🏙️'],['Academia','🏋️'],['Fonte','⛲'],['Torre','🗼'],['Roda-gigante','🎡'],['Balão','🎈'],['Arranha-céu','🌆'],['Bandeirinhas','🎏'],
+ ['Montanhas','⛰️'],['Hospital','🏥'],['Ponto de ônibus','🚏'],['Rio','🏞️'],['Patos','🦆'],['Cinema','🎬'],['Pipas','🪁'],['Ciclista','🚲'],['Ponte','🌉'],['Sorveteria','🍦'],['Carrinho de pipoca','🍿'],['Barco','⛵'],
+ ['Avião','✈️'],['Cachorro passeando','🐕'],['Trem','🚆'],['Dirigível','🎈'],['Píer','🎣'],['Moinho de vento','🌬️'],['Arco-íris','🌈'],['Luzinhas na rua','✨'],['Farol','🗼'],['Mais balões','🎈'],['Ilha','🏝️'],['Monumento de 1 ano','🏆']];
+const START='2026-10-27',STEP=10;
+const thr=n=>n<=7?Math.round(3*n+.4*n*n):41+STEP*(n-7);
+function xp(){let n=Object.keys(S.water.days||{}).length+Object.keys(S.train.days).length;for(const h of S.habits)n+=Object.keys(h.days).length;return n}
 function level(x){let l=0;while(l<500&&x>=thr(l+1))l++;return l}
 const stageName=l=>l===0?'Terreno vazio':l<=CITY.length?CITY[l-1][0]:'Cidade viva '+(l-CITY.length+1);
 const nextName=l=>l<CITY.length?CITY[l][1]+' '+CITY[l][0]:'Cidade viva '+(l-CITY.length+2);
-function todayCount(){const t=today();return (waterOK(t)?1:0)+(trainOK(t)?1:0)+doneOn(t).length+S.habits.filter(h=>habOK(h,t)).length}
+function anniv(){const t=today();if(t<'2027-10-27')return 0;const md=t.slice(5);return md>='10-27'&&md<='11-03'?+t.slice(0,4)-2026:0}
+function todayCount(){const t=today();return (waterOK(t)?1:0)+(trainOK(t)?1:0)+S.habits.filter(h=>habOK(h,t)).length}
 let fresh=new Set();
 function city(l){
  const hr=new Date().getHours(),night=hr>=19||hr<6,dusk=!night&&hr>=17;let W=[];
@@ -269,11 +276,17 @@ function city(l){
  const tree=(x,y,r)=>`<rect x="${x-2}" y="${y-r}" width="4" height="${r}" fill="#7a4b2a"/><circle cx="${x}" cy="${y-r-r*.5}" r="${r}" fill="#3a9d5d"/><circle cx="${x-r*.35}" cy="${y-r-r*.7}" r="${r*.55}" fill="#5cc07c"/>`;
  const awn=(x,w,y,c)=>Array.from({length:Math.floor(w/6)},(_,i)=>`<rect x="${x+i*6}" y="${y}" width="6" height="6" fill="${i%2?'#fff':c}"/>`).join('');
  const lbl=(x,y,t,c)=>`<text x="${x}" y="${y}" text-anchor="middle" style="font:700 5.5px Inter,sans-serif;fill:${c}">${t}</text>`;
- let o=`<defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="360" height="210" fill="url(#skyg)"/>`;
+ let o=`<defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="360" height="250" fill="url(#skyg)"/>`;
+ o+=g(43,()=>`<g opacity="${night?.15:.4}" fill="none" stroke-width="5">${['#e8492a','#f2b705','#2fbf86','#1d6ae5','#7048e8'].map((c,i)=>`<path d="M40 150A140 120 0 0 1 320 150" stroke="${c}" transform="translate(${i*5} ${i*5}) scale(${1-i*.0285} ${1-i*.04})"/>`).join('')}</g>`);
  o+=night?[[30,20],[80,46],[140,18],[200,40],[250,14],[340,60],[110,70]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.2" fill="#fff" opacity=".8"/>`).join('')+`<circle cx="306" cy="34" r="12" fill="#f4f1de"/><circle cx="312" cy="30" r="11" fill="${sky[0]}"/>`
   :`<circle cx="306" cy="36" r="24" fill="#ffd166" opacity=".25"/><circle cx="306" cy="36" r="14" fill="#ffd166"/>`;
  o+=g(11,()=>`<g class="drift"><g fill="#fff" opacity="${night?.35:.9}"><ellipse cx="60" cy="40" rx="20" ry="8"/><ellipse cx="72" cy="35" rx="12" ry="8"/><ellipse cx="180" cy="26" rx="16" ry="6"/><ellipse cx="190" cy="22" rx="10" ry="6"/></g></g><path d="M118 50q4-5 8 0q4-5 8 0M140 42q3-4 6 0q3-4 6 0" stroke="${night?'#cbd5e1':'#334155'}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`);
+ o+=g(37,()=>`<g class="drive" style="animation-duration:40s"><path d="M0 18h26l6-4h3l-3 6l-26 2Z" fill="${night?'#cbd5e1':'#fff'}"/><path d="M10 18l6-7h4l-3 7Z" fill="${night?'#94a3b8':'#e2e8f0'}"/></g>`);
+ o+=g(40,()=>`<g class="bob" style="animation-duration:9s"><ellipse cx="190" cy="56" rx="26" ry="9" fill="#cbd5e1"/><path d="M164 56h52" stroke="#94a3b8"/><rect x="183" y="64" width="14" height="5" rx="2" fill="#64748b"/><path d="M214 52l8-6v20l-8-6Z" fill="#94a3b8"/></g>`);
+ o+=g(46,()=>[[120,34,'#2fbf86',.8],[332,70,'#f2b705',.7]].map(([x,y,c,sc])=>`<g class="bob" style="animation-duration:${6+x%4}s"><g transform="translate(${x} ${y}) scale(${sc})"><ellipse cx="0" cy="0" rx="12" ry="15" fill="${c}"/><path d="M0 -15v30" stroke="#fff" stroke-width="3" opacity=".6"/><path d="M-6 13l2 8M6 13l-2 8" stroke="#7a4b2a"/><rect x="-5" y="20" width="10" height="7" rx="1" fill="#a0522d"/></g></g>`).join(''));
+ o+=g(31,()=>`<path d="M150 50l8 10l-8 10l-8-10Z" fill="#d6336c"/><path d="M150 70q4 12-4 22" stroke="#7a4b2a" stroke-width=".7" fill="none"/><path d="M204 66l7 9l-7 9l-7-9Z" fill="#1d6ae5"/><path d="M204 84q-5 10 3 18" stroke="#7a4b2a" stroke-width=".7" fill="none"/>`);
  o+=g(22,()=>`<g class="bob"><ellipse cx="252" cy="46" rx="12" ry="15" fill="#e8492a"/><path d="M252 31v30" stroke="#fff" stroke-width="3" opacity=".7"/><path d="M246 59l2 8M258 59l-2 8" stroke="#7a4b2a"/><rect x="247" y="66" width="10" height="7" rx="1" fill="#a0522d"/></g>`);
+ o+=g(25,()=>`<path d="M0 140L40 96L80 128L130 80L185 130L235 98L290 134L330 102L360 118V150H0Z" fill="${night?'#2a3a66':'#b9cde0'}"/><path d="M122 88L130 80L138 88L134 86L130 89L126 86ZM32 104L40 96L48 104L44 102L40 105L36 102ZM227 106L235 98L243 106L239 104L235 107L231 104Z" fill="#fff" opacity=".9"/>`);
  o+=`<path d="M0 150Q60 112 130 138T262 130T360 136V150H0Z" fill="${night?'#25365e':'#cde7c1'}"/>`;
  o+=g(21,()=>`<g><path d="M30 150L44 102L58 150" stroke="#8a94a6" stroke-width="2.5" fill="none"/><circle cx="44" cy="102" r="30" fill="none" stroke="#8a94a6" stroke-width="2"/>${Array.from({length:8},(_,i)=>{const a=i*Math.PI/4,x=44+30*Math.cos(a),y=102+30*Math.sin(a);return `<path d="M44 102L${x.toFixed(1)} ${y.toFixed(1)}" stroke="#8a94a6"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${['#e8492a','#f2b705','#1d6ae5','#7048e8'][i%4]}"/>`}).join('')}</g>`);
  o+=g(23,()=>tower(82,30,128,'#7187ab')+`<rect x="96" y="12" width="2" height="12" fill="#7187ab"/>`);
@@ -281,6 +294,9 @@ function city(l){
  o+=g(17,()=>tower(206,30,104,'#8fa6c4'));
  o+=g(20,()=>tower(262,20,90,'#b3c2d8',13)+`<path d="M262 60L272 40L282 60Z" fill="#8fa6c4"/>`);
  o+=g(24,()=>`<path d="M0 64Q180 96 360 64" stroke="#7a4b2a" stroke-width=".8" fill="none"/>`+Array.from({length:23},(_,i)=>{const x=8+i*15.3,t=x/360,y=64+4*32*t*(1-t);return `<path d="M${x-4} ${y}L${x+4} ${y}L${x} ${y+8}Z" fill="${['#e8492a','#f2b705','#1d6ae5','#2fbf86','#d6336c'][i%5]}"/>`}).join(''));
+ o+=g(26,()=>{for(let y=84;y<144;y+=12)for(let xx=164;xx<=190;xx+=9)win(xx,y,5,7);return `<rect x="160" y="72" width="40" height="78" fill="#f1f5f9"/><rect x="160" y="72" width="40" height="5" fill="#e8492a"/><path d="M176 60h8v6h6v8h-6v6h-8v-6h-6v-8h6Z" fill="#e8492a" transform="translate(0 -2)"/>`});
+ o+=g(30,()=>`<rect x="286" y="84" width="32" height="66" fill="#6d4bc4"/><rect x="284" y="90" width="36" height="10" fill="#f2b705"/><text x="302" y="97.5" text-anchor="middle" style="font:800 7px Inter,sans-serif;fill:#4c2f9e">CINE</text>`);
+ o+=g(42,()=>`<path d="M336 150L338 96h4l2 54Z" fill="#e6d8c2"/><g style="transform-origin:340px 94px;transform-box:view-box;animation:spin 14s linear infinite">${[0,90,180,270].map(a=>`<path d="M340 94l-2-16h4Z" fill="#fff" stroke="#94a3b8" stroke-width=".6" transform="rotate(${a} 340 94)"/>`).join('')}</g><circle cx="340" cy="94" r="2" fill="#64748b"/>`);
  const wins=a=>a.map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="${night?'#ffd76a':'#e6f4ff'}"/>`).join('');
  o+=wins(W);W=[];
  o+=g(16,()=>`<rect x="8" y="114" width="40" height="36" fill="#e6d8c2"/><path d="M5 114L28 100L51 114Z" fill="#bfa983"/>${[13,22,31,40].map(x=>`<rect x="${x}" y="120" width="3" height="30" fill="#cdbb9c"/>`).join('')}`);
@@ -292,18 +308,34 @@ function city(l){
  o+=g(12,()=>{win(284,128,24,8);return `<rect x="279" y="120" width="34" height="30" fill="#c9b6f2"/>${awn(279,34,120,'#7048e8')}<text x="296" y="117" text-anchor="middle" style="font:700 6px Inter,sans-serif;fill:#4c2f9e">CAFÉ</text><rect x="292" y="138" width="8" height="12" fill="#7a4b2a"/>`});
  o+=g(18,()=>{win(322,130,10,8);win(338,130,10,8);return `<rect x="318" y="118" width="38" height="32" fill="#9fc5e8"/><rect x="318" y="114" width="38" height="6" fill="#1d6ae5"/><path d="M327 124h20" stroke="#14171a" stroke-width="2"/><rect x="324" y="121" width="3" height="6" fill="#14171a"/><rect x="347" y="121" width="3" height="6" fill="#14171a"/><rect x="333" y="140" width="8" height="10" fill="#7a4b2a"/>`});
  o+=`<rect y="150" width="360" height="8" fill="${night?'#4b4d5c':'#ddd6c8'}"/><rect y="158" width="360" height="18" fill="${night?'#3a3f4a':'#5f6670'}"/>`+Array.from({length:12},(_,i)=>`<rect x="${6+i*30}" y="166" width="14" height="2" fill="#f1f1ee" opacity=".7"/>`).join('');
+ o+=g(44,()=>`<path d="M0 147Q90 152 180 147T360 147" stroke="#64748b" stroke-width=".6" fill="none"/>`+Array.from({length:36},(_,i)=>`<circle cx="${5+i*10}" cy="${148.5+1.5*Math.sin(i)}" r="1.6" fill="${['#ffd76a','#ff6a4a','#4a90ff','#2fbf86'][i%4]}" opacity="${night?1:.85}"/>`).join(''));
  o+=g(3,()=>[108,236,316].map(x=>`<path d="M${x} 152V124h6" stroke="#4b5563" stroke-width="2" fill="none"/><circle cx="${x+7}" cy="125" r="2.6" fill="${night?'#ffd76a':'#e5e7eb'}"/>${night?`<circle cx="${x+7}" cy="125" r="12" fill="#ffd76a" opacity=".25"/>`:''}`).join(''));
  o+=g(8,()=>`<g class="drive"><rect x="0" y="160" width="30" height="9" rx="3" fill="#e8492a"/><path d="M6 160l4-6h11l4 6Z" fill="#e8492a"/><rect x="11" y="155.5" width="9" height="4" fill="#cfe8ff"/><circle cx="7" cy="170" r="3" fill="#222"/><circle cx="23" cy="170" r="3" fill="#222"/></g>`);
  o+=g(15,()=>`<g class="drive2"><rect x="0" y="152" width="56" height="18" rx="3" fill="#f2b705"/>${[4,14,24,34,44].map(x=>`<rect x="${x}" y="155" width="8" height="6" fill="#cfe8ff"/>`).join('')}<circle cx="12" cy="171" r="3.2" fill="#222"/><circle cx="44" cy="171" r="3.2" fill="#222"/></g>`);
- o+=`<rect y="176" width="360" height="34" fill="${night?'#35553a':'#a5d98a'}"/>`;
+ o+=g(32,()=>`<g class="drive" style="animation-duration:48s;animation-delay:-20s"><circle cx="4" cy="172" r="3.5" fill="none" stroke="#14171a" stroke-width="1.3"/><circle cx="16" cy="172" r="3.5" fill="none" stroke="#14171a" stroke-width="1.3"/><path d="M4 172l5-7h6l1 7M9 165l-1-3" stroke="#14171a" stroke-width="1.2" fill="none"/><circle cx="11" cy="155" r="2.6" fill="#8a5a2b"/><path d="M11 158l-1 6l5 1" stroke="#2fbf86" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>`);
+ o+=`<rect y="176" width="360" height="74" fill="${night?'#35553a':'#a5d98a'}"/>`;
+ o+=g(27,()=>`<rect x="118" y="186" width="2" height="20" fill="#64748b"/><rect x="136" y="186" width="2" height="20" fill="#64748b"/><rect x="115" y="183" width="26" height="4" rx="1" fill="#1d6ae5"/><rect x="120" y="188" width="16" height="9" fill="#cfe8ff" opacity=".7"/><rect x="121" y="199" width="14" height="2.5" fill="#8a5a2b"/>`);
+ o+=g(34,()=>`<rect x="203" y="192" width="18" height="14" rx="2" fill="#ffd1dc"/><path d="M201 192l11-8l11 8Z" fill="#d6336c"/><circle cx="212" cy="181" r="3" fill="#fff4b8"/><path d="M210 183l2 5l2-5Z" fill="#e8b973"/>`);
+ o+=g(35,()=>`<rect x="266" y="190" width="16" height="12" rx="1" fill="#e8492a"/><rect x="267" y="182" width="14" height="8" fill="#fff" opacity=".85"/>${[269,272,275,278].map(x=>`<circle cx="${x}" cy="185" r="1.6" fill="#ffe8a3"/>`).join('')}<circle cx="269" cy="204" r="2.5" fill="#222"/><circle cx="279" cy="204" r="2.5" fill="#222"/>`);
  o+=g(2,()=>tree(30,204,10));
  o+=g(4,()=>[56,66,76,86,96,106].map((x,i)=>`<path d="M${x} 200v-7" stroke="#2f7d46" stroke-width="1.5"/><circle cx="${x}" cy="192" r="3.4" fill="${['#d6336c','#f2b705','#7048e8'][i%3]}"/>`).join(''));
  o+=g(7,()=>`<rect x="168" y="190" width="30" height="3" rx="1" fill="#8a5a2b"/><rect x="168" y="185" width="30" height="3" rx="1" fill="#8a5a2b"/><rect x="171" y="193" width="2" height="7" fill="#5b3a1d"/><rect x="193" y="193" width="2" height="7" fill="#5b3a1d"/>`+tree(146,204,8));
  o+=g(19,()=>`<ellipse cx="240" cy="200" rx="18" ry="5" fill="#7fb3e0"/><ellipse cx="240" cy="198" rx="14" ry="3" fill="#bfe0ff"/><path d="M240 196v-12M240 184q-8 2-10 10M240 184q8 2 10 10" stroke="#7fb3e0" stroke-width="1.6" fill="none"/>`);
  o+=g(14,()=>tree(300,206,11)+tree(338,206,13)+`<circle cx="320" cy="202" r="6" fill="#4caf6d"/>`);
- if(night)o+=`<rect width="360" height="210" fill="#0b1430" opacity=".28"/>`;
+ o+=g(38,()=>`<g class="drive" style="animation-duration:70s;animation-delay:-30s"><circle cx="10" cy="198" r="2.6" fill="#8a5a2b"/><path d="M10 201v8M10 209l-2 3M10 209l2 3M10 203l5 2" stroke="#1d6ae5" stroke-width="2" stroke-linecap="round"/><path d="M15 205q6 1 9 4" stroke="#64748b" stroke-width=".6" fill="none"/><ellipse cx="27" cy="209" rx="4" ry="2.4" fill="#c08457"/><circle cx="31" cy="207" r="1.8" fill="#c08457"/><path d="M24 211v2M29 211v2" stroke="#c08457"/></g>`);
+ o+=g(39,()=>`<rect y="214" width="360" height="2" fill="#7a4b2a"/>${Array.from({length:30},(_,i)=>`<rect x="${i*12+2}" y="213" width="2" height="5" fill="#a07850"/>`).join('')}<g class="drive2" style="animation-duration:30s"><rect x="0" y="202" width="22" height="11" rx="3" fill="#e8492a"/><rect x="24" y="203" width="30" height="10" rx="2" fill="#1d6ae5"/><rect x="56" y="203" width="30" height="10" rx="2" fill="#1d6ae5"/>${[4,28,38,60,70].map(x=>`<rect x="${x}" y="205" width="6" height="4" fill="#cfe8ff"/>`).join('')}</g>`);
+ o+=g(28,()=>`<rect y="220" width="360" height="30" fill="${night?'#1e3a5f':'#7cc4f0'}"/><path d="M0 220h360" stroke="${night?'#2f5d8a':'#a8dcfa'}" stroke-width="2"/>${Array.from({length:10},(_,i)=>`<path d="M${10+i*36} ${232+(i%3)*5}q4-2 8 0" stroke="#fff" stroke-width=".8" fill="none" opacity=".6"/>`).join('')}`);
+ o+=g(47,()=>`<ellipse cx="180" cy="242" rx="30" ry="6" fill="#c9b37e"/><ellipse cx="180" cy="240" rx="26" ry="4" fill="#8fd16f"/><path d="M162 238l2-8l2 8Z" fill="#2f7d46"/>`);
+ o+=g(48,()=>`<path d="M172 240L176 206h8l4 34Z" fill="#e5b94e"/><path d="M174 206h12l-6-8Z" fill="#f2c94c"/><path d="M180 186l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6Z" fill="#ffd700"/><circle cx="180" cy="194" r="12" fill="#ffd700" opacity=".2"/><text x="180" y="226" text-anchor="middle" style="font:800 5px Inter,sans-serif;fill:#7a5a10">1 ANO</text>`);
+ o+=g(29,()=>[60,72,84].map((x,i)=>`<g class="bob" style="animation-duration:${3+i}s"><ellipse cx="${x}" cy="236" rx="5" ry="3" fill="#fff"/><circle cx="${x+4}" cy="232" r="2.3" fill="#fff"/><path d="M${x+6} 232l2.5.5l-2.5 1Z" fill="#f2b705"/></g>`).join(''));
+ o+=g(33,()=>`<path d="M232 222Q260 202 288 222" stroke="#a0522d" stroke-width="4" fill="none"/><path d="M232 216Q260 196 288 216" stroke="#a0522d" stroke-width="1.5" fill="none"/>${[240,250,260,270,280].map(x=>`<path d="M${x} ${216-(1-((x-260)/28)**2)*14}v6" stroke="#a0522d" stroke-width="1.2"/>`).join('')}`);
+ o+=g(36,()=>`<g class="drive" style="animation-duration:55s"><path d="M0 238h26l-4 6h-18Z" fill="#a0522d"/><path d="M12 236v-18l10 16Z" fill="#fff"/><path d="M11 236v-14l-7 12Z" fill="#f1f1ee"/></g>`);
+ o+=g(41,()=>`<rect x="0" y="222" width="46" height="3" fill="#a07850"/>${[4,16,28,40].map(x=>`<rect x="${x}" y="225" width="2" height="10" fill="#7a5a3a"/>`).join('')}`);
+ o+=g(45,()=>`<path d="M5 222L7 190h6l2 32Z" fill="#fff"/><path d="M6 212h8M6.5 202h7" stroke="#e8492a" stroke-width="3"/><rect x="6" y="184" width="8" height="6" fill="#ffd76a"/><path d="M5 184h10l-5-5Z" fill="#e8492a"/>${night?'<path d="M14 187L60 178V196Z" fill="#ffd76a" opacity=".25"/>':''}`);
+ if(anniv())o+=[[70,50,'#ffd76a'],[180,36,'#ff6a4a'],[290,56,'#4a90ff']].map(([x,y,c])=>`<g>${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return `<path d="M${x} ${y}l${(14*Math.cos(a)).toFixed(1)} ${(14*Math.sin(a)).toFixed(1)}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`}).join('')}<circle cx="${x}" cy="${y}" r="3" fill="#fff"/></g>`).join('');
+ if(night)o+=`<rect width="360" height="250" fill="#0b1430" opacity=".28"/>`;
  o+=wins(W);
- return `<svg viewBox="0 0 360 210" role="img" aria-label="Sua cidade: ${esc(stageName(l))}">${o}</svg>`}
+ return `<svg viewBox="0 0 360 250" role="img" aria-label="Sua cidade: ${esc(stageName(l))}">${o}</svg>`}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
 const strip=(fn)=>'<div class="strip">'+weekKeys().map(k=>`<i class="${fn(k)?'y':''}"></i>`).join('')+'</div>';
 function slots(n,g){return '<div class="slots">'+Array.from({length:g},(_,i)=>`<i class="${i<n?'y':''}"></i>`).join('')+(n>g?`<span>+${n-g}</span>`:'')+'</div>'}
@@ -315,24 +347,19 @@ function home(){
  const btn=(y,act,k,on,off)=>`<button class="tbtn ${y?'done':''}" data-act="${act}" ${k?`data-k="${k}"`:''}>${y?on:off}</button>`;
  return `<header class="band top"><div class="wrap hd"><div><p class="eyebrow">${esc(date.charAt(0).toUpperCase()+date.slice(1))}</p><h1>Evando Júnior</h1></div>
  <div class="hdr-r"><span class="pill">Hoje · ${tc} ${tc===1?'cuidado':'cuidados'}</span><button class="lnk" data-act="logout">Sair</button></div></div>
- ${S.sample?'<div class="wrap note" style="margin-top:12px">Alguns blocos mostram dados de exemplo. <button data-act="reset">Apagar exemplos</button></div>':''}</header>
+</header>
  <section class="band" style="padding-top:8px"><div class="wrap dash">
  <article class="tile static s4" style="--ac:var(--casa)"><div class="th"><span class="dot"></span>Minha cidade<span class="meta">${Math.min(lv,CITY.length)} de ${CITY.length} construções</span></div>
-  <div class="cityw"><div class="scene">${city(lv)}</div><div><p class="eyb">Última conquista</p><p class="stage">${lv&&lv<=CITY.length?CITY[lv-1][1]+' ':''}${esc(stageName(lv))}</p>
+  <div class="cityw"><div class="scene">${city(lv)}</div><div><p class="eyb">Última conquista</p><p class="stage">${esc(stageName(lv))}</p>
   <p class="mute" style="margin:0;font-size:14px">${x} ${x===1?'cuidado':'cuidados'} até agora</p>
   <div class="bar"><i style="width:${Math.round((x-a0)/(a1-a0)*100)}%"></i></div><p style="margin:0;font-size:14px">Mais ${a1-x} até: <b>${esc(nextName(lv))}</b></p>
-  <div class="chips">${CITY.slice(0,Math.min(lv,CITY.length)).map(([n,e])=>`<span title="${esc(n)}">${e}</span>`).join('')}</div>
-  <p class="mute" style="margin:12px 0 0;font-size:13px">Cada cuidado constrói um pouco. A cidade só cresce, nunca perde nada.</p></div></div></article>
+  <p class="mute" style="margin:14px 0 0;font-size:13px;line-height:1.5">${anniv()?`<b style="color:var(--ink)">🎉 ${anniv()} ${anniv()===1?'ano':'anos'} cuidando de você!</b><br>`:''}Plano: uma construção nova a cada ${STEP} cuidados, mais ou menos 1 por semana. Em 1 ano, a cidade fica completa com o <b>Monumento de 1 ano</b>. Ela só cresce, nunca perde nada.</p></div></div></article>
  <article class="tile" data-go="agua" style="--ac:var(--agua)"><div class="th"><span class="dot"></span>Água<span class="meta">${L(S.water.goal)}/dia</span></div>
   <div class="kpi">${wtot}<small>${wtot===1?'dia':'dias'} com ${L(S.water.goal)} no total</small></div>${btn(waterOK(t),'wd',t,'✓ Bebi hoje','Marcar hoje')}</article>
  <article class="tile" data-go="treino" style="--ac:var(--treino)"><div class="th"><span class="dot"></span>Treino<span class="meta">${g}x/semana</span></div>
   <div class="kpi">${wk}/${g}<small>nesta semana · ${ttot} no total</small></div>${slots(wk,g)}${btn(trainOK(t),'td',t,'✓ Treinei hoje','Marcar treino')}</article>
- <article class="tile" data-go="casa" style="--ac:var(--casa)"><div class="th"><span class="dot"></span>Casa<span class="meta">hoje</span></div>
-  <div class="kpi">${doneOn(t).length}<small>${doneOn(t).length===1?'tarefa feita':'tarefas feitas'} hoje</small></div></article>
  ${S.habits.map(h=>{const st=Object.keys(h.days).length,y=habOK(h,t);return `<article class="tile" data-go="h-${esc(h.id)}" style="--ac:${h.c}"><div class="th"><span class="dot"></span>${esc(h.n)}</div>
   <div class="kpi">${st}<small>${st===1?'vez':'vezes'} no total</small></div>${btn(y,'hab','',"✓ Feito hoje","Marcar hoje").replace('data-act="hab"',`data-act="hab" data-id="${esc(h.id)}"`)}</article>`}).join('')}
- <article class="tile static" style="--ac:var(--mute);border-style:dashed"><div class="th"><span class="dot"></span>Novo hábito</div><p class="mute" style="margin:0;font-size:14px">Quando um hábito estiver firme, adicione o próximo.</p>
-  <details style="margin-top:auto"><summary>+ Adicionar</summary><form data-f="hab"><input id="nh" name="n" placeholder="Ex.: Ler 10 minutos" maxlength="40" required aria-label="Nome do hábito"><button style="background:var(--ink);color:var(--bg)">Adicionar</button></form></details></article>
  <article class="tile static s2" style="--ac:var(--tools)"><div class="th"><span class="dot"></span>Ferramentas<span class="meta">apps que eu fiz</span></div>
   <div class="tl">${TOOLS.map(([n,d,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}<span>${d} →</span></a>`).join('')}</div></article>
  </div></section>`}
@@ -362,11 +389,6 @@ function treino(){
   <div class="panel sec">
   <div><h2>Todas as anotações</h2>${allNotes('train')}</div>
   <div><h2>Meta semanal</h2><form data-f="tgoal" class="inl"><input name="g" type="number" min="1" max="7" value="${g}" aria-label="Treinos por semana"><span>treinos por semana</span><button style="background:var(--treino);color:#fff">Salvar</button></form></div></div></div>
-  <div class="panel"><h2>Registrar carga <span class="mute" style="font-size:15px;font-weight:400">(opcional)</span></h2><form data-f="set" class="inl" style="margin-top:10px"><input id="ex" name="ex" list="exl" placeholder="Exercício" required maxlength="30" aria-label="Exercício"><datalist id="exl">${exs.map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
-   <input id="kg" name="kg" type="number" step="0.5" min="0" placeholder="Carga (kg)" required style="flex:0 1 130px" aria-label="Carga em kg"><input id="reps" name="reps" type="number" min="1" placeholder="Reps" style="flex:0 1 90px" aria-label="Repetições"><button style="background:var(--treino);color:#fff">Salvar</button></form></div>
-  ${exs.length?`<div class="two"><div class="panel"><div class="hh"><h2>Evolução de carga</h2><select id="selex" aria-label="Escolher exercício">${exs.map(e=>`<option ${e===selEx?'selected':''}>${esc(e)}</option>`).join('')}</select></div><div class="fig"><svg id="chart"></svg></div></div>
-  <div class="panel"><h2>Recordes</h2><table><thead><tr><th>Exercício</th><th class="n">Carga</th><th class="n">Data</th></tr></thead><tbody>${pr.map(s=>`<tr><td>${esc(s.ex)}</td><td class="n">${num(s.kg)} kg</td><td class="n">${ddmm(s.d)}</td></tr>`).join('')}</tbody></table>
-  <h2 style="margin:22px 0 6px">Últimos registros</h2><ul class="list">${recent.map(([s,i])=>`<li><span class="nm">${esc(s.ex)} <span class="mute">· ${ddmm(s.d)}</span></span><b style="white-space:nowrap">${num(s.kg)} kg${s.reps?' × '+s.reps:''}</b><button class="x" data-act="sdel" data-i="${i}" aria-label="Apagar">×</button></li>`).join('')}</ul></div></div>`:''}
   </div></section>`}
 
 function casa(){
@@ -381,8 +403,7 @@ function habit(h){
  const t=today(),y=habOK(h,t),st=Object.keys(h.days).length;
  return head(esc(h.n),h.c,`<div class="dtg"><div><span class="big">${st} ${st===1?'vez':'vezes'}</span><p style="margin:6px 0 0;font-size:17px">no total. Cada vez soma na sua cidade.</p></div>
   <div><div class="acts"><button class="${y?'on':'ghost'}" data-act="hab" data-id="${esc(h.id)}">${y?'Feito hoje ✓':'Marcar hoje'}</button></div></div></div>`)+
- `<section class="band" style="--c:${h.c}"><div class="wrap sec"><div class="panel"><h2>Últimas vezes</h2>${doneList(Object.keys(h.days),'h-'+h.id,'','Nenhuma vez marcada ainda.')}</div>
-  <div><button class="danger" data-act="hdel" data-id="${esc(h.id)}">Remover este hábito</button></div></div></section>`}
+ `<section class="band" style="--c:${h.c}"><div class="wrap sec"><div class="panel"><h2>Últimas vezes</h2>${doneList(Object.keys(h.days),'h-'+h.id,'','Nenhuma vez marcada ainda.')}</div></div></section>`}
 
 let selEx='',route=null,ro=null;
 function drawChart(){
@@ -425,8 +446,7 @@ app.addEventListener('click',e=>{
   else if(a==='task'){const id=b.dataset.id,x=S.house.tasks.find(q=>q.id===id);
    if(x&&x.f==='s'&&weeklyDone(x)){weekKeys().forEach(k=>{S.house.done[k]=doneOn(k).filter(q=>q!==id)})}
    else{const l=doneOn(t);S.house.done[t]=l.includes(id)?l.filter(q=>q!==id):[...l,id]}}
-  else if(a==='wdel'){delete S.water.days[b.dataset.k]}
-  else if(a==='trdel'){delete S.train.days[b.dataset.k]}
+  else if(a==='wdel'||a==='trdel'){const id=a+b.dataset.k;if(armed!==id){armed=id;b.textContent='Remover?';b.style.color='#c62828';b.style.fontSize='14px';b.style.fontWeight='600';return}armed=null;delete (a==='wdel'?S.water.days:S.train.days)[b.dataset.k]}
   else if(a==='tdel'){S.house.tasks=S.house.tasks.filter(q=>q.id!==b.dataset.id)}
   else if(a==='sdel'){S.train.sets.splice(Number(b.dataset.i),1)}
   else if(a==='hdel'){if(armed!==b.dataset.id){armed=b.dataset.id;b.classList.add('arm');b.textContent='Toque de novo para confirmar';return}
@@ -441,7 +461,7 @@ app.addEventListener('change',e=>{if(e.target.id==='selex'){selEx=e.target.value
 app.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=new FormData(f),t=today();
  if(f.dataset.f==='login'){const p=String(d.get('p')),m=document.getElementById('lockmsg'),b=f.querySelector('button');m.textContent='Entrando…';b.disabled=true;
   pull(p).then(v=>{pw=p;lockMsg='';try{localStorage.setItem(TK,p)}catch(e){}
-   if(v&&v.water&&!(v.sample&&!S.sample)){const m=!v.water.days;S=mig(v);if(m)save();else try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}else push();render()})
+   if(v&&v.water){const b0=JSON.stringify(v);S=mig(v);if(JSON.stringify(S)!==b0)save();else try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}else push();render()})
   .catch(err=>{m.textContent=String(err);b.disabled=false});return}
  if(f.dataset.f==='hab'){const n=String(d.get('n')).trim();if(!n)return;S.habits.push({id:Date.now().toString(36),n,c:COLORS[S.habits.length%COLORS.length],days:{}})}
  else if(f.dataset.f==='note'){const kind=f.dataset.kind,n=String(d.get('n')).trim(),o=notesOf(kind);if(n)o[t]=n.slice(0,280);else delete o[t];upd();const bb=app.querySelector(`form[data-kind="${kind}"] button`);if(bb)bb.textContent='Salvo ✓';return}
