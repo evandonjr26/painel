@@ -112,6 +112,15 @@ input,select{min-height:44px;border:1.5px solid var(--line);background:var(--bg)
 .tile details summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;min-height:40px;display:flex;align-items:center}
 .tile details form{display:grid;gap:8px;margin-top:8px}
 .tile .heat{gap:2px}
+.gard{display:grid;gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center}
+@media(max-width:600px){.gard{grid-template-columns:minmax(0,1fr)}}
+.gard svg{width:100%;height:auto;display:block}
+.stage{font:800 24px/1.1 Archivo,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+.bar{height:8px;border-radius:4px;background:var(--card);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--casa);border-radius:4px;transition:width .6s ease}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 8px 24px #0003;z-index:9;animation:pop .35s ease;max-width:calc(100% - 32px);text-align:center}
+@keyframes pop{from{opacity:0;transform:translate(-50%,12px)}}
+.sway{transform-origin:50% 100%;transform-box:fill-box;animation:sway 6s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(1.5deg)}}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 </style>
@@ -212,6 +221,8 @@ function noteBox(kind,color){const n=notesOf(kind)[today()]||'';return `<div><h2
  <form data-f="note" data-kind="${kind}" style="display:grid;gap:8px"><textarea name="n" maxlength="280" rows="3" aria-label="Anotação de hoje" placeholder="Ex.: dia corrido, quase esqueci">${esc(n)}</textarea><button style="background:${color};color:#fff;justify-self:start">Salvar anotação</button></form></div>`}
 function dayList(fn,act,kind){return `<ul class="list">${Array.from({length:14},(_,i)=>key(ago(i))).map(k=>{const v=fn(k),n=notesOf(kind)[k];
  return `<li style="align-items:flex-start"><button class="chk ${v?'y':''}" data-act="${act}" data-k="${k}" aria-label="${v?'Desmarcar':'Marcar'} ${dayName(k)}">${v?'✓':''}</button><span class="nm" style="padding-top:10px">${dayName(k)}${n?`<span class="note-q">“${esc(n)}”</span>`:''}</span></li>`}).join('')}</ul>`}
+function pastForm(f,color,label){return `<div><h2>Esqueceu de marcar?</h2><form data-f="${f}" class="inl"><input name="d" type="date" max="${today()}" value="${key(ago(1))}" required aria-label="Dia"><button style="background:${color};color:#fff">${label}</button></form></div>`}
+function doneList(keys,kind,del,empty){const ks=keys.sort().reverse().slice(0,12),o=notesOf(kind);return ks.length?`<ul class="list">${ks.map(k=>`<li style="align-items:flex-start"><span class="nm" style="padding-top:10px">${dayName(k)}${o[k]?`<span class="note-q">“${esc(o[k])}”</span>`:''}</span>${del?`<button class="x" data-act="${del}" data-k="${k}" aria-label="Remover ${ddmm(k)}">×</button>`:''}</li>`).join('')}</ul>`:`<p class="mute" style="margin:0">${empty}</p>`}
 function allNotes(kind){const o=notesOf(kind),ks=Object.keys(o).sort().reverse().slice(0,30);return ks.length?`<ul class="list">${ks.map(k=>`<li style="display:block"><b>${ddmm(k)}</b><span class="note-q">${esc(o[k])}</span></li>`).join('')}</ul>`:'<p class="mute" style="margin:0">Nenhuma anotação ainda.</p>'}
 const weeklyDone=t=>weekKeys().some(k=>doneOn(k).includes(t.id));
 const waterOK=k=>!!(S.water.days&&S.water.days[k]);
@@ -230,31 +241,58 @@ function heat(weeks,fn,color){
  return `<div class="heat" style="grid-template-columns:repeat(${weeks},minmax(0,1fr))">${h}</div>`}
 function weekDots(fn,color){const t=today();return '<div class="dots">'+weekKeys().map((k,i)=>`<span class="${fn(k)?'y':''} ${k===t?'t':''}" style="--dc:${color}">${DOW[i]}</span>`).join('')+'</div>'}
 
+const STAGES=['Semente','Broto','Muda','Arvoreta','Árvore jovem','Flores no chão','Sol da manhã','Frutos','Borboletas','Nova árvore','Passarinho','Jardim cheio','Bosque'];
+const thr=n=>5*n*(n+1)/2;
+function xp(){let n=Object.keys(S.water.days||{}).length+Object.keys(S.train.days).length;for(const k in S.house.done)n+=S.house.done[k].length;for(const h of S.habits)n+=Object.keys(h.days).length;return n}
+function level(x){let l=0;while(l<200&&x>=thr(l+1))l++;return l}
+const stageName=l=>l<STAGES.length?STAGES[l]:'Bosque '+(l-STAGES.length+2);
+function todayCount(){const t=today();return (waterOK(t)?1:0)+(trainOK(t)?1:0)+doneOn(t).length+S.habits.filter(h=>habOK(h,t)).length}
+function garden(l){
+ const G='light-dark(#2f9e68,#3dbb7e)',G2='light-dark(#5cc08a,#58d394)',T='#8a5a2b';let o='';
+ const flower=(x,c)=>`<path d="M${x} 128v-9" stroke="${G}" stroke-width="2"/><circle cx="${x}" cy="117" r="4" fill="${c}"/><circle cx="${x}" cy="117" r="1.5" fill="#f2b705"/>`;
+ const tree=(x,s)=>{const h=16+s*8,r=10+s*6;return `<g class="sway"><rect x="${x-3}" y="${128-h}" width="6" height="${h}" rx="3" fill="${T}"/><circle cx="${x}" cy="${128-h-r*.5}" r="${r}" fill="${G}"/><circle cx="${x-r*.45}" cy="${128-h-r*.2}" r="${r*.6}" fill="${G2}" opacity=".9"/></g>`};
+ if(l>=6)o+=`<circle cx="44" cy="34" r="13" fill="#f2b705" opacity=".85"/><circle cx="44" cy="34" r="20" fill="#f2b705" opacity=".15"/>`;
+ o+=`<path d="M0 130 Q160 112 320 130 L320 160 L0 160Z" fill="light-dark(#e3efdf,#1d2b22)"/>`;
+ if(l>=12)o+=tree(62,2);
+ if(l>=9)o+=tree(262,3);
+ if(l===0)o+=`<ellipse cx="160" cy="126" rx="6" ry="4" fill="${T}"/>`;
+ else if(l===1)o+=`<g class="sway"><path d="M160 128v-14" stroke="${G}" stroke-width="3" stroke-linecap="round"/><ellipse cx="154" cy="114" rx="6" ry="3" fill="${G2}" transform="rotate(-25 154 114)"/><ellipse cx="166" cy="114" rx="6" ry="3" fill="${G2}" transform="rotate(25 166 114)"/></g>`;
+ else if(l===2)o+=`<g class="sway"><path d="M160 128v-26" stroke="${G}" stroke-width="3" stroke-linecap="round"/>${[[150,112,-25],[170,108,25],[152,102,-30],[168,98,30]].map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="9" ry="4" fill="${G2}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>`;
+ else o+=tree(160,Math.min(l-2,6));
+ if(l>=7){const s=Math.min(l-2,6),h=16+s*8,r=10+s*6,cy=128-h-r*.5;o+=[[-.4,-.2],[.35,-.35],[.1,.3],[.5,.2]].map(([dx,dy])=>`<circle cx="${160+dx*r}" cy="${cy+dy*r}" r="3.5" fill="#e8492a"/>`).join('')}
+ if(l>=5)o+=[[36,'#d6336c'],[84,'#7048e8'],[236,'#d6336c'],[292,'#f2b705']].map(([x,c])=>flower(x,c)).join('');
+ if(l>=11)o+=[[20,'#7048e8'],[110,'#f2b705'],[210,'#7048e8'],[306,'#d6336c']].map(([x,c])=>flower(x,c)).join('');
+ if(l>=8)o+=`<g transform="translate(228 62)"><ellipse cx="-4" cy="0" rx="5" ry="7" fill="#7048e8" opacity=".85" transform="rotate(-20)"/><ellipse cx="4" cy="0" rx="5" ry="7" fill="#9775fa" opacity=".85" transform="rotate(20)"/></g>`;
+ if(l>=10)o+=`<path d="M96 52q6-7 12 0q6-7 12 0" stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+ return `<svg viewBox="0 0 320 160" role="img" aria-label="Jardim no estágio ${esc(stageName(l))}">${o}</svg>`}
+let prevLv=null;
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
 const strip=(fn)=>'<div class="strip">'+weekKeys().map(k=>`<i class="${fn(k)?'y':''}"></i>`).join('')+'</div>';
 function slots(n,g){return '<div class="slots">'+Array.from({length:g},(_,i)=>`<i class="${i<n?'y':''}"></i>`).join('')+(n>g?`<span>+${n-g}</span>`:'')+'</div>'}
 function home(){
  const t=today(),tot=3+S.habits.length,ok=Math.round(dayFrac(t)*tot);
- const wst=streak(waterOK),wk=weekCount(0),g=tGoal(),tws=weekStreak();
+ const wtot=Object.keys(S.water.days||{}).length,wk=weekCount(0),g=tGoal(),ttot=Object.keys(S.train.days).length,x=xp(),lv=level(x),a0=thr(lv),a1=thr(lv+1),tc=todayCount();
  const dd=daily(),dn=dd.filter(x=>doneOn(t).includes(x.id)),pend=dd.find(x=>!doneOn(t).includes(x.id))||weekly().find(x=>!weeklyDone(x));
  const date=ago(0).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
  const btn=(y,act,k,on,off)=>`<button class="tbtn ${y?'done':''}" data-act="${act}" ${k?`data-k="${k}"`:''}>${y?on:off}</button>`;
  return `<header class="band top"><div class="wrap hd"><div><p class="eyebrow">${esc(date.charAt(0).toUpperCase()+date.slice(1))}</p><h1>Evando Júnior</h1></div>
- <div class="hdr-r"><span class="pill">Hoje · ${ok} de ${tot}</span><button class="lnk" data-act="logout">Sair</button></div></div>
+ <div class="hdr-r"><span class="pill">Hoje · ${tc} ${tc===1?'cuidado':'cuidados'}</span><button class="lnk" data-act="logout">Sair</button></div></div>
  ${S.sample?'<div class="wrap note" style="margin-top:12px">Alguns blocos mostram dados de exemplo. <button data-act="reset">Apagar exemplos</button></div>':''}</header>
  <section class="band" style="padding-top:8px"><div class="wrap dash">
+ <article class="tile static s2" style="--ac:var(--casa)"><div class="th"><span class="dot"></span>Meu jardim<span class="meta">nível ${lv}</span></div>
+  <div class="gard">${garden(lv)}<div><p class="stage">${esc(stageName(lv))}</p><p class="mute" style="margin:0;font-size:14px">${x} ${x===1?'cuidado':'cuidados'} até agora</p>
+  <div class="bar"><i style="width:${Math.round((x-a0)/(a1-a0)*100)}%"></i></div><p style="margin:0;font-size:14px">Mais ${a1-x} até: <b>${esc(stageName(lv+1))}</b></p>
+  <p class="mute" style="margin:10px 0 0;font-size:13px">Cada coisa que você faz soma aqui. O jardim só cresce, nunca murcha.</p></div></div></article>
  <article class="tile" data-go="agua" style="--ac:var(--agua)"><div class="th"><span class="dot"></span>Água<span class="meta">${L(S.water.goal)}/dia</span></div>
-  <div class="kpi">${wst}<small>${wst===1?'dia seguido':'dias seguidos'}</small></div>${strip(waterOK)}${btn(waterOK(t),'wd',t,'✓ Bebi hoje','Marcar hoje')}</article>
+  <div class="kpi">${wtot}<small>${wtot===1?'dia':'dias'} com ${L(S.water.goal)} no total</small></div>${btn(waterOK(t),'wd',t,'✓ Bebi hoje','Marcar hoje')}</article>
  <article class="tile" data-go="treino" style="--ac:var(--treino)"><div class="th"><span class="dot"></span>Treino<span class="meta">${g}x/semana</span></div>
-  <div class="kpi">${wk}/${g}<small>nesta semana · ${tws} ${tws===1?'semana':'semanas'} na meta</small></div>${slots(wk,g)}${btn(trainOK(t),'td',t,'✓ Treinei hoje','Marcar treino')}</article>
+  <div class="kpi">${wk}/${g}<small>nesta semana · ${ttot} no total</small></div>${slots(wk,g)}${btn(trainOK(t),'td',t,'✓ Treinei hoje','Marcar treino')}</article>
  <article class="tile" data-go="casa" style="--ac:var(--casa)"><div class="th"><span class="dot"></span>Casa<span class="meta">hoje</span></div>
-  <div class="kpi">${dn.length}/${dd.length}<small>${pend?'Falta: '+esc(pend.n):'Tudo em dia'}</small></div>
-  <div class="strip" style="grid-template-columns:repeat(${Math.max(dd.length,1)},1fr)">${dd.map(x=>`<i class="${doneOn(t).includes(x.id)?'y':''}"></i>`).join('')}</div></article>
- ${S.habits.map(h=>{const st=streak(k=>habOK(h,k)),y=habOK(h,t);return `<article class="tile" data-go="h-${esc(h.id)}" style="--ac:${h.c}"><div class="th"><span class="dot"></span>${esc(h.n)}</div>
-  <div class="kpi">${st}<small>${st===1?'dia seguido':'dias seguidos'}</small></div>${strip(k=>habOK(h,k))}${btn(y,'hab','',"✓ Feito hoje","Marcar hoje").replace('data-act="hab"',`data-act="hab" data-id="${esc(h.id)}"`)}</article>`}).join('')}
+  <div class="kpi">${doneOn(t).length}<small>${doneOn(t).length===1?'tarefa feita':'tarefas feitas'} hoje</small></div></article>
+ ${S.habits.map(h=>{const st=Object.keys(h.days).length,y=habOK(h,t);return `<article class="tile" data-go="h-${esc(h.id)}" style="--ac:${h.c}"><div class="th"><span class="dot"></span>${esc(h.n)}</div>
+  <div class="kpi">${st}<small>${st===1?'vez':'vezes'} no total</small></div>${btn(y,'hab','',"✓ Feito hoje","Marcar hoje").replace('data-act="hab"',`data-act="hab" data-id="${esc(h.id)}"`)}</article>`}).join('')}
  <article class="tile static" style="--ac:var(--mute);border-style:dashed"><div class="th"><span class="dot"></span>Novo hábito</div><p class="mute" style="margin:0;font-size:14px">Quando um hábito estiver firme, adicione o próximo.</p>
   <details style="margin-top:auto"><summary>+ Adicionar</summary><form data-f="hab"><input id="nh" name="n" placeholder="Ex.: Ler 10 minutos" maxlength="40" required aria-label="Nome do hábito"><button style="background:var(--ink);color:var(--bg)">Adicionar</button></form></details></article>
- <article class="tile static s2"><div class="th"><span class="dot"></span>Constância<span class="meta">20 semanas</span></div>${heat(20,dayFrac,'var(--ink)')}
-  <div class="lg" style="margin-top:0">menos <i style="background:var(--card)"></i><i style="background:color-mix(in srgb,var(--ink) 40%,transparent)"></i><i style="background:color-mix(in srgb,var(--ink) 70%,transparent)"></i><i style="background:var(--ink)"></i> mais</div></article>
  <article class="tile static s2" style="--ac:var(--tools)"><div class="th"><span class="dot"></span>Ferramentas<span class="meta">apps que eu fiz</span></div>
   <div class="tl">${TOOLS.map(([n,d,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}<span>${d} →</span></a>`).join('')}</div></article>
  </div></section>`}
@@ -262,27 +300,26 @@ function home(){
 function head(title,color,inner){return `<header class="band dt" style="--c:${color}"><div class="wrap"><a class="back" href="#">← Início</a><h1>${title}</h1>${inner}</div></header>`}
 
 function agua(){
- const t=today(),y=waterOK(t),st=streak(waterOK);
- const m30=Array.from({length:30},(_,i)=>key(ago(i))).filter(waterOK).length,tot=Object.keys(S.water.days||{}).length;
- return head('Água','var(--agua)',`<div class="dtg"><div><span class="big">${st} ${st===1?'dia':'dias'}</span><p style="margin:6px 0 0;font-size:17px">seguidos bebendo ${L(S.water.goal)} · ${m30} de 30 nos últimos 30 dias · ${tot} no total</p></div>
-  <div>${weekDots(waterOK,'var(--agua)')}<div class="acts"><button class="${y?'on':'ghost'}" data-act="wd" data-k="${t}">${y?'Bebi hoje ✓':'Marcar hoje'}</button></div></div></div>`)+
+ const t=today(),y=waterOK(t),tot=Object.keys(S.water.days||{}).length;
+ return head('Água','var(--agua)',`<div class="dtg"><div><span class="big">${tot} ${tot===1?'dia':'dias'}</span><p style="margin:6px 0 0;font-size:17px">bebendo ${L(S.water.goal)} no total. Cada dia soma no seu jardim.</p></div>
+  <div><div class="acts"><button class="${y?'on':'ghost'}" data-act="wd" data-k="${t}">${y?'Bebi hoje ✓':'Marcar hoje'}</button></div></div></div>`)+
  `<section class="band" style="--c:var(--agua)"><div class="wrap two"><div class="panel sec">${noteBox('water','var(--agua)')}
-  <div><h2>Últimos 14 dias</h2><p class="mute" style="margin:0 0 6px">Esqueceu de marcar? Toque no dia.</p>${dayList(waterOK,'wd','water')}</div></div>
-  <div class="panel sec"><div><h2>Dias na meta</h2>${heat(20,k=>waterOK(k)?1:0,'var(--agua)')}</div>
+  ${pastForm('wdate','var(--agua)','Marcar dia')}<div><h2>Últimos dias marcados</h2>${doneList(Object.keys(S.water.days||{}),'water','wdel','Nenhum dia marcado ainda.')}</div></div>
+  <div class="panel sec">
   <div><h2>Todas as anotações</h2>${allNotes('water')}</div>
   <div><h2>Meta diária</h2><form data-f="goal" class="inl"><input id="goal" name="g" type="number" min="0.5" max="6" step="0.5" value="${S.water.goal/1000}" aria-label="Meta em litros"><span>litros</span><button style="background:var(--agua);color:#fff">Salvar</button></form></div></div></div></section>`}
 
 function treino(){
- const t=today(),wk=weekCount(0),g=tGoal(),ws=weekStreak(),exs=[...new Set(S.train.sets.map(s=>s.ex))];
+ const t=today(),wk=weekCount(0),g=tGoal(),ttot=Object.keys(S.train.days).length,exs=[...new Set(S.train.sets.map(s=>s.ex))];
  if(!exs.includes(selEx))selEx=exs[0]||'';
  const pr=exs.map(e=>S.train.sets.filter(s=>s.ex===e).reduce((a,s)=>s.kg>a.kg?s:a));
  const recent=S.train.sets.map((s,i)=>[s,i]).slice(-8).reverse();
- return head('Treino','var(--treino)',`<div class="dtg"><div><span class="big">${wk} de ${g}</span><p style="margin:6px 0 0;font-size:17px">treinos nesta semana · ${ws} ${ws===1?'semana seguida':'semanas seguidas'} na meta</p></div>
+ return head('Treino','var(--treino)',`<div class="dtg"><div><span class="big">${wk} de ${g}</span><p style="margin:6px 0 0;font-size:17px">treinos nesta semana · ${ttot} no total</p></div>
   <div><div style="--ac:#fff">${slots(wk,g)}</div><div class="acts"><button class="${trainOK(t)?'on':'ghost'}" data-act="td" data-k="${t}">${trainOK(t)?'Treinei hoje ✓':'Marcar treino de hoje'}</button></div></div></div>`)+
  `<section class="band" style="--c:var(--treino)"><div class="wrap sec"><div class="two">
-  <div class="panel sec">${noteBox('train','var(--treino)')}<div><h2>Esqueceu de marcar?</h2><form data-f="tdate" class="inl"><input name="d" type="date" max="${t}" value="${key(ago(1))}" required aria-label="Dia do treino"><button style="background:var(--treino);color:#fff">Marcar treino</button></form></div>
-  <div><h2>Últimos treinos</h2>${(()=>{const ks=Object.keys(S.train.days).sort().reverse().slice(0,12),o=notesOf('train');return ks.length?`<ul class="list">${ks.map(k=>`<li style="align-items:flex-start"><span class="nm" style="padding-top:10px">${dayName(k)}${o[k]?`<span class="note-q">“${esc(o[k])}”</span>`:''}</span><button class="x" data-act="trdel" data-k="${k}" aria-label="Remover treino de ${ddmm(k)}">×</button></li>`).join('')}</ul>`:'<p class="mute" style="margin:0">Nenhum treino marcado ainda.</p>'})()}</div></div>
-  <div class="panel sec"><div><h2>Últimas semanas</h2>${Array.from({length:8},(_,w)=>{const c=weekCount(w);return `<div class="wk" style="--ac:var(--treino);align-items:center"><span>${w===0?'Esta semana':'Semana de '+ddmm(weekKeys(w)[0])}</span>${slots(c,g)}</div>`}).join('')}</div>
+  <div class="panel sec">${noteBox('train','var(--treino)')}${pastForm('tdate','var(--treino)','Marcar treino')}
+  <div><h2>Últimos treinos</h2>${doneList(Object.keys(S.train.days),'train','trdel','Nenhum treino marcado ainda.')}</div></div>
+  <div class="panel sec">
   <div><h2>Todas as anotações</h2>${allNotes('train')}</div>
   <div><h2>Meta semanal</h2><form data-f="tgoal" class="inl"><input name="g" type="number" min="1" max="7" value="${g}" aria-label="Treinos por semana"><span>treinos por semana</span><button style="background:var(--treino);color:#fff">Salvar</button></form></div></div></div>
   <div class="panel"><h2>Registrar carga <span class="mute" style="font-size:15px;font-weight:400">(opcional)</span></h2><form data-f="set" class="inl" style="margin-top:10px"><input id="ex" name="ex" list="exl" placeholder="Exercício" required maxlength="30" aria-label="Exercício"><datalist id="exl">${exs.map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
@@ -295,17 +332,16 @@ function treino(){
 function casa(){
  const t=today(),dd=daily(),dn=dd.filter(x=>doneOn(t).includes(x.id)).length;
  const li=(x,y)=>`<li><button class="chk ${y?'y':''}" data-act="task" data-id="${esc(x.id)}" aria-label="${y?'Desmarcar':'Marcar'} ${esc(x.n)}">${y?'✓':''}</button><span class="nm">${esc(x.n)}</span><button class="x" data-act="tdel" data-id="${esc(x.id)}" aria-label="Remover tarefa">×</button></li>`;
- return head('Tarefas de casa','var(--casa)',`<div class="dtg"><div><span class="big">${dn} de ${dd.length}</span><p style="margin:6px 0 0;font-size:17px">tarefas diárias feitas hoje · ${streak(houseOK)} dias seguidos completos</p></div><div class="segs" style="align-self:center">${dd.map(x=>`<i class="${doneOn(t).includes(x.id)?'y':''}" style="height:16px"></i>`).join('')}</div></div>`)+
- `<section class="band" style="--c:var(--casa)"><div class="wrap two"><div class="panel sec"><div><h2>Todo dia</h2><ul class="list">${dd.map(x=>li(x,doneOn(t).includes(x.id))).join('')||'<li class="mute">Nenhuma tarefa diária.</li>'}</ul></div>
+ return head('Tarefas de casa','var(--casa)',`<div class="dtg"><div><span class="big">${doneOn(t).length}</span><p style="margin:6px 0 0;font-size:17px">${doneOn(t).length===1?'tarefa feita':'tarefas feitas'} hoje. Cada uma soma no seu jardim.</p></div></div>`)+
+ `<section class="band" style="--c:var(--casa)"><div class="wrap" style="max-width:720px"><div class="panel sec"><div><h2>Todo dia</h2><ul class="list">${dd.map(x=>li(x,doneOn(t).includes(x.id))).join('')||'<li class="mute">Nenhuma tarefa diária.</li>'}</ul></div>
   <div><h2>Uma vez por semana</h2><ul class="list">${weekly().map(x=>li(x,weeklyDone(x))).join('')||'<li class="mute">Nenhuma tarefa semanal.</li>'}</ul></div>
-  <form data-f="task" class="inl"><input id="tn" name="n" placeholder="Nova tarefa" required maxlength="40" aria-label="Nova tarefa"><select id="tf" name="f" aria-label="Frequência"><option value="d">Todo dia</option><option value="s">Semanal</option></select><button style="background:var(--casa);color:#fff">Adicionar</button></form></div>
-  <div class="panel"><h2>Dias com tudo feito</h2>${heat(20,houseOK,'var(--casa)')}</div></div></section>`}
+  <form data-f="task" class="inl"><input id="tn" name="n" placeholder="Nova tarefa" required maxlength="40" aria-label="Nova tarefa"><select id="tf" name="f" aria-label="Frequência"><option value="d">Todo dia</option><option value="s">Semanal</option></select><button style="background:var(--casa);color:#fff">Adicionar</button></form></div></div></section>`}
 
 function habit(h){
- const t=today(),y=habOK(h,t),st=streak(k=>habOK(h,k)),m30=Array.from({length:30},(_,i)=>key(ago(i))).filter(k=>habOK(h,k)).length;
- return head(esc(h.n),h.c,`<div class="dtg"><div><span class="big">${st} ${st===1?'dia':'dias'}</span><p style="margin:6px 0 0;font-size:17px">seguidos · ${m30} de 30 nos últimos 30 dias</p></div>
-  <div>${weekDots(k=>habOK(h,k),h.c)}<div class="acts"><button class="${y?'on':'ghost'}" data-act="hab" data-id="${esc(h.id)}">${y?'Feito hoje ✓':'Marcar hoje'}</button></div></div></div>`)+
- `<section class="band" style="--c:${h.c}"><div class="wrap sec"><div class="panel"><h2>Histórico</h2>${heat(20,k=>habOK(h,k)?1:0,h.c)}</div>
+ const t=today(),y=habOK(h,t),st=Object.keys(h.days).length;
+ return head(esc(h.n),h.c,`<div class="dtg"><div><span class="big">${st} ${st===1?'vez':'vezes'}</span><p style="margin:6px 0 0;font-size:17px">no total. Cada vez soma no seu jardim.</p></div>
+  <div><div class="acts"><button class="${y?'on':'ghost'}" data-act="hab" data-id="${esc(h.id)}">${y?'Feito hoje ✓':'Marcar hoje'}</button></div></div></div>`)+
+ `<section class="band" style="--c:${h.c}"><div class="wrap sec"><div class="panel"><h2>Últimas vezes</h2>${doneList(Object.keys(h.days),'h-'+h.id,'','Nenhuma vez marcada ainda.')}</div>
   <div><button class="danger" data-act="hdel" data-id="${esc(h.id)}">Remover este hábito</button></div></div></section>`}
 
 let selEx='',route=null,ro=null;
@@ -327,7 +363,8 @@ function drawChart(){
 
 const app=document.getElementById('app');
 function render(){
- if(!pw){app.innerHTML=lock();document.title='Painel Evando Júnior';return}
+ if(!pw){app.innerHTML=lock();document.title='Painel Evando Júnior';prevLv=null;return}
+ const lv=level(xp());if(prevLv!==null&&lv>prevLv)toast('Novo no seu jardim: '+stageName(lv)+' 🌱');prevLv=lv;
  const r=location.hash.slice(1),h=r.startsWith('h-')&&S.habits.find(x=>'h-'+x.id===r);
  app.innerHTML=r==='agua'?agua():r==='treino'?treino():r==='casa'?casa():h?habit(h):home();
  document.title=r==='agua'?'Água · Painel':r==='treino'?'Treino · Painel':r==='casa'?'Casa · Painel':h?h.n+' · Painel':'Painel Evando Júnior';
@@ -345,6 +382,7 @@ app.addEventListener('click',e=>{
   else if(a==='task'){const id=b.dataset.id,x=S.house.tasks.find(q=>q.id===id);
    if(x&&x.f==='s'&&weeklyDone(x)){weekKeys().forEach(k=>{S.house.done[k]=doneOn(k).filter(q=>q!==id)})}
    else{const l=doneOn(t);S.house.done[t]=l.includes(id)?l.filter(q=>q!==id):[...l,id]}}
+  else if(a==='wdel'){delete S.water.days[b.dataset.k]}
   else if(a==='trdel'){delete S.train.days[b.dataset.k]}
   else if(a==='tdel'){S.house.tasks=S.house.tasks.filter(q=>q.id!==b.dataset.id)}
   else if(a==='sdel'){S.train.sets.splice(Number(b.dataset.i),1)}
@@ -364,6 +402,7 @@ app.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=new Form
   .catch(err=>{m.textContent=String(err);b.disabled=false});return}
  if(f.dataset.f==='hab'){const n=String(d.get('n')).trim();if(!n)return;S.habits.push({id:Date.now().toString(36),n,c:COLORS[S.habits.length%COLORS.length],days:{}})}
  else if(f.dataset.f==='note'){const kind=f.dataset.kind,n=String(d.get('n')).trim(),o=notesOf(kind);if(n)o[t]=n.slice(0,280);else delete o[t];upd();const bb=app.querySelector(`form[data-kind="${kind}"] button`);if(bb)bb.textContent='Salvo ✓';return}
+ else if(f.dataset.f==='wdate'){const k=String(d.get('d'));if(/^\d{4}-\d\d-\d\d$/.test(k)&&k<=t){S.water.days=S.water.days||{};S.water.days[k]=1}}
  else if(f.dataset.f==='tdate'){const k=String(d.get('d'));if(/^\d{4}-\d\d-\d\d$/.test(k)&&k<=t)S.train.days[k]=1}
  else if(f.dataset.f==='tgoal'){const g=Math.round(Number(d.get('g')));if(g>=1&&g<=7)S.train.goal=g}
  else if(f.dataset.f==='goal'){const g=Math.round(Number(d.get('g'))*1000);if(g>=500)S.water.goal=g}
