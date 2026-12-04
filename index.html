@@ -161,7 +161,7 @@ async function pull(p){const r=await fetch(API,{headers:{Authorization:'Bearer '
 async function sync(){if(!pw||dirty)return;try{const v=await pull(pw);if(v&&v.water&&!dirty&&JSON.stringify(v)!==JSON.stringify(S)){S=v;try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}render()}}catch(e){if(e==='Senha incorreta')logout('A senha mudou. Entre de novo.')}}
 function logout(m){pw='';lockMsg=m||'';try{localStorage.removeItem(TK);localStorage.removeItem(K)}catch(e){}S=seed();render()}
 function lock(){return `<div class="band"><div class="wrap" style="max-width:420px;padding-top:8vh"><h1>Evando Júnior</h1><p class="sub">Painel pessoal. Digite a senha para entrar.</p>
- <form data-f="login" class="inl" style="margin-top:20px"><input id="pw" name="p" type="password" autocomplete="current-password" placeholder="Senha" required aria-label="Senha"><button style="background:var(--ink);color:var(--bg)">Entrar</button></form>
+ <form data-f="login" class="inl" style="margin-top:20px"><input id="pw" name="p" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Senha" required aria-label="Senha"><button style="background:var(--ink);color:var(--bg)">Entrar</button></form>
  <p class="mute" id="lockmsg" style="min-height:1.5em">${esc(lockMsg)}</p></div></div>`}
 
 const daily=()=>S.house.tasks.filter(t=>t.f==='d');
