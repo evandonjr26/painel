@@ -82,6 +82,36 @@ input,select{min-height:44px;border:1.5px solid var(--line);background:var(--bg)
 .segs{display:flex;gap:4px}
 .segs i{flex:1;height:10px;border-radius:5px;background:#ffffff40}
 .segs i.y{background:#fff}
+
+.hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.eyebrow{margin:0 0 6px;font-size:14px;color:var(--mute)}
+.hdr-r{display:flex;align-items:center;gap:8px}
+.pill{font-size:14px;font-weight:600;padding:8px 12px;border-radius:999px;background:var(--card)}
+.lnk{background:transparent;color:var(--mute);font-weight:500;font-size:14px;padding:0 8px;min-height:36px}
+.dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:900px){.dash{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+.tile{border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;min-height:176px;background:var(--bg);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.tile:hover{border-color:color-mix(in srgb,var(--ac,var(--ink)) 45%,var(--line));box-shadow:0 4px 16px #0000000f}
+.tile.static{cursor:default}.tile.static:hover{border-color:var(--line);box-shadow:none}
+.s2{grid-column:span 2}
+.th{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.th .dot{width:10px;height:10px;border-radius:3px;background:var(--ac,var(--ink));flex:none}
+.th .meta{margin-left:auto;color:var(--mute);font-weight:500;font-size:13px;white-space:nowrap}
+.kpi{font:800 40px/1 Archivo,Inter,sans-serif;letter-spacing:-.03em}
+.kpi small{display:block;font:500 13px/1.35 Inter,sans-serif;letter-spacing:0;color:var(--mute);margin-top:6px}
+.tbtn{margin-top:auto;min-height:40px;border-radius:10px;font-size:14px;padding:0 12px;background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac)}
+.tbtn.done{background:var(--ac);color:#fff}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.strip i{height:6px;border-radius:3px;background:var(--line)}.strip i.y{background:var(--ac)}
+.slots{display:flex;gap:8px;align-items:center}
+.slots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--ac);display:block}.slots i.y{background:var(--ac)}
+.slots span{font-size:13px;color:var(--mute);margin-left:4px}
+.dt .slots i{width:30px;height:30px}.dt .slots span{color:#fff}
+.tl a{display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--line);color:inherit;text-decoration:none;font-weight:600;font-size:15px}
+.tl a span{font-weight:400;color:var(--mute);font-size:13px;text-align:right}
+.tile details summary{cursor:pointer;font-weight:600;font-size:14px;list-style:none;min-height:40px;display:flex;align-items:center}
+.tile details form{display:grid;gap:8px;margin-top:8px}
+.tile .heat{gap:2px}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 </style>
@@ -200,31 +230,33 @@ function heat(weeks,fn,color){
  return `<div class="heat" style="grid-template-columns:repeat(${weeks},minmax(0,1fr))">${h}</div>`}
 function weekDots(fn,color){const t=today();return '<div class="dots">'+weekKeys().map((k,i)=>`<span class="${fn(k)?'y':''} ${k===t?'t':''}" style="--dc:${color}">${DOW[i]}</span>`).join('')+'</div>'}
 
+const strip=(fn)=>'<div class="strip">'+weekKeys().map(k=>`<i class="${fn(k)?'y':''}"></i>`).join('')+'</div>';
+function slots(n,g){return '<div class="slots">'+Array.from({length:g},(_,i)=>`<i class="${i<n?'y':''}"></i>`).join('')+(n>g?`<span>+${n-g}</span>`:'')+'</div>'}
 function home(){
  const t=today(),tot=3+S.habits.length,ok=Math.round(dayFrac(t)*tot);
- const wst=streak(waterOK);
- const wk=weekKeys().filter(trainOK).length;
- const tws=weekStreak();
+ const wst=streak(waterOK),wk=weekCount(0),g=tGoal(),tws=weekStreak();
  const dd=daily(),dn=dd.filter(x=>doneOn(t).includes(x.id)),pend=dd.find(x=>!doneOn(t).includes(x.id))||weekly().find(x=>!weeklyDone(x));
  const date=ago(0).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
- return `<header class="band top"><div class="wrap"><div><h1>Evando Júnior</h1><p class="sub">${esc(date)} · hoje <b>${ok} de ${tot}</b> hábitos feitos</p></div>
- <div class="note">${S.sample?'Começa com dados de exemplo. <button data-act="reset">Apagar exemplos e começar do zero</button>':''}<button data-act="logout">Sair</button></div></div></header>
- <section class="band hb" style="padding-block:8px 20px"><div class="wrap"><div class="hh"><h2>Constância</h2><span class="mute">últimas 20 semanas · cor mais forte = mais hábitos no dia</span></div>
- ${heat(20,dayFrac,'var(--ink)')}
- <div class="lg">menos <i style="background:var(--bg)"></i><i style="background:color-mix(in srgb,var(--ink) 40%,transparent)"></i><i style="background:color-mix(in srgb,var(--ink) 70%,transparent)"></i><i style="background:var(--ink)"></i> mais</div></div></section>
- <section class="band" style="padding-top:8px"><div class="wrap cards">
- <article class="card c-agua" data-go="agua"><h3>Água · ${L(S.water.goal)} por dia</h3><span class="big">${wst} ${wst===1?'dia':'dias'}</span><p>seguidos na meta</p>
-  <div class="foot">${weekDots(waterOK,'var(--agua)')}<button class="${waterOK(t)?'on':'ghost'}" data-act="wd" data-k="${t}">${waterOK(t)?'Bebi hoje ✓':'Marcar hoje'}</button></div></article>
- <article class="card c-treino" data-go="treino"><h3>Treino · ${tGoal()} por semana</h3><span class="big">${wk} de ${tGoal()}</span><p>nesta semana · ${tws} ${tws===1?'semana seguida':'semanas seguidas'} na meta</p>
-  <div class="foot">${weekDots(trainOK,'var(--treino)')}<button class="${trainOK(t)?'on':'ghost'}" data-act="td" data-k="${t}">${trainOK(t)?'Treinei hoje ✓':'Marcar hoje'}</button></div></article>
- <article class="card c-casa" data-go="casa"><h3>Tarefas de casa</h3><span class="big">${dn.length} de ${dd.length}</span><p>${pend?'Falta: '+esc(pend.n):'Tudo em dia'}</p>
-  <div class="foot" style="display:block"><div class="segs">${dd.map(x=>`<i class="${doneOn(t).includes(x.id)?'y':''}"></i>`).join('')}</div></div></article>
- ${S.habits.map(h=>{const st=streak(k=>habOK(h,k)),y=habOK(h,t);return `<article class="card c-hab" data-go="h-${esc(h.id)}" style="--hc:${h.c}"><h3>${esc(h.n)}</h3><span class="big">${st} ${st===1?'dia':'dias'}</span><p>seguidos</p>
-  <div class="foot">${weekDots(k=>habOK(h,k),h.c)}<button class="${y?'on':'ghost'}" data-act="hab" data-id="${esc(h.id)}">${y?'Feito hoje ✓':'Marcar hoje'}</button></div></article>`}).join('')}
- <article class="card c-tools"><h3>Ferramentas</h3><p style="margin-bottom:6px">Apps que eu fiz</p>
-  <div style="margin-top:auto">${TOOLS.map(([n,d,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}<span>${d} →</span></a>`).join('')}</div></article>
- <article class="card c-new"><h3>Próximo hábito</h3><p class="mute">Quando um hábito estiver firme, adicione o próximo aqui.</p>
-  <form data-f="hab"><input id="nh" name="n" placeholder="Ex.: Ler 10 minutos" maxlength="40" required aria-label="Nome do hábito"><button style="background:var(--ink);color:var(--bg)">Adicionar hábito</button></form></article>
+ const btn=(y,act,k,on,off)=>`<button class="tbtn ${y?'done':''}" data-act="${act}" ${k?`data-k="${k}"`:''}>${y?on:off}</button>`;
+ return `<header class="band top"><div class="wrap hd"><div><p class="eyebrow">${esc(date.charAt(0).toUpperCase()+date.slice(1))}</p><h1>Evando Júnior</h1></div>
+ <div class="hdr-r"><span class="pill">Hoje · ${ok} de ${tot}</span><button class="lnk" data-act="logout">Sair</button></div></div>
+ ${S.sample?'<div class="wrap note" style="margin-top:12px">Alguns blocos mostram dados de exemplo. <button data-act="reset">Apagar exemplos</button></div>':''}</header>
+ <section class="band" style="padding-top:8px"><div class="wrap dash">
+ <article class="tile" data-go="agua" style="--ac:var(--agua)"><div class="th"><span class="dot"></span>Água<span class="meta">${L(S.water.goal)}/dia</span></div>
+  <div class="kpi">${wst}<small>${wst===1?'dia seguido':'dias seguidos'}</small></div>${strip(waterOK)}${btn(waterOK(t),'wd',t,'✓ Bebi hoje','Marcar hoje')}</article>
+ <article class="tile" data-go="treino" style="--ac:var(--treino)"><div class="th"><span class="dot"></span>Treino<span class="meta">${g}x/semana</span></div>
+  <div class="kpi">${wk}/${g}<small>nesta semana · ${tws} ${tws===1?'semana':'semanas'} na meta</small></div>${slots(wk,g)}${btn(trainOK(t),'td',t,'✓ Treinei hoje','Marcar treino')}</article>
+ <article class="tile" data-go="casa" style="--ac:var(--casa)"><div class="th"><span class="dot"></span>Casa<span class="meta">hoje</span></div>
+  <div class="kpi">${dn.length}/${dd.length}<small>${pend?'Falta: '+esc(pend.n):'Tudo em dia'}</small></div>
+  <div class="strip" style="grid-template-columns:repeat(${Math.max(dd.length,1)},1fr)">${dd.map(x=>`<i class="${doneOn(t).includes(x.id)?'y':''}"></i>`).join('')}</div></article>
+ ${S.habits.map(h=>{const st=streak(k=>habOK(h,k)),y=habOK(h,t);return `<article class="tile" data-go="h-${esc(h.id)}" style="--ac:${h.c}"><div class="th"><span class="dot"></span>${esc(h.n)}</div>
+  <div class="kpi">${st}<small>${st===1?'dia seguido':'dias seguidos'}</small></div>${strip(k=>habOK(h,k))}${btn(y,'hab','',"✓ Feito hoje","Marcar hoje").replace('data-act="hab"',`data-act="hab" data-id="${esc(h.id)}"`)}</article>`}).join('')}
+ <article class="tile static" style="--ac:var(--mute);border-style:dashed"><div class="th"><span class="dot"></span>Novo hábito</div><p class="mute" style="margin:0;font-size:14px">Quando um hábito estiver firme, adicione o próximo.</p>
+  <details style="margin-top:auto"><summary>+ Adicionar</summary><form data-f="hab"><input id="nh" name="n" placeholder="Ex.: Ler 10 minutos" maxlength="40" required aria-label="Nome do hábito"><button style="background:var(--ink);color:var(--bg)">Adicionar</button></form></details></article>
+ <article class="tile static s2"><div class="th"><span class="dot"></span>Constância<span class="meta">20 semanas</span></div>${heat(20,dayFrac,'var(--ink)')}
+  <div class="lg" style="margin-top:0">menos <i style="background:var(--card)"></i><i style="background:color-mix(in srgb,var(--ink) 40%,transparent)"></i><i style="background:color-mix(in srgb,var(--ink) 70%,transparent)"></i><i style="background:var(--ink)"></i> mais</div></article>
+ <article class="tile static s2" style="--ac:var(--tools)"><div class="th"><span class="dot"></span>Ferramentas<span class="meta">apps que eu fiz</span></div>
+  <div class="tl">${TOOLS.map(([n,d,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}<span>${d} →</span></a>`).join('')}</div></article>
  </div></section>`}
 
 function head(title,color,inner){return `<header class="band dt" style="--c:${color}"><div class="wrap"><a class="back" href="#">← Início</a><h1>${title}</h1>${inner}</div></header>`}
@@ -246,11 +278,11 @@ function treino(){
  const pr=exs.map(e=>S.train.sets.filter(s=>s.ex===e).reduce((a,s)=>s.kg>a.kg?s:a));
  const recent=S.train.sets.map((s,i)=>[s,i]).slice(-8).reverse();
  return head('Treino','var(--treino)',`<div class="dtg"><div><span class="big">${wk} de ${g}</span><p style="margin:6px 0 0;font-size:17px">treinos nesta semana · ${ws} ${ws===1?'semana seguida':'semanas seguidas'} na meta</p></div>
-  <div>${weekDots(trainOK,'var(--treino)')}<div class="acts"><button class="${trainOK(t)?'on':'ghost'}" data-act="td" data-k="${t}">${trainOK(t)?'Treinei hoje ✓':'Marcar treino de hoje'}</button></div></div></div>`)+
+  <div><div style="--ac:#fff">${slots(wk,g)}</div><div class="acts"><button class="${trainOK(t)?'on':'ghost'}" data-act="td" data-k="${t}">${trainOK(t)?'Treinei hoje ✓':'Marcar treino de hoje'}</button></div></div></div>`)+
  `<section class="band" style="--c:var(--treino)"><div class="wrap sec"><div class="two">
-  <div class="panel sec">${noteBox('train','var(--treino)')}<div><h2>Últimos 14 dias</h2><p class="mute" style="margin:0 0 6px">Esqueceu de marcar? Toque no dia.</p>${dayList(trainOK,'td','train')}</div></div>
-  <div class="panel sec"><div><h2>Últimas semanas</h2>${Array.from({length:8},(_,w)=>{const c=weekCount(w);return `<div class="wk"><span>${w===0?'Esta semana':'Semana de '+ddmm(weekKeys(w)[0])}</span><b>${c} de ${g} ${c>=g?'✓':''}</b></div>`}).join('')}</div>
-  <div><h2>Dias de treino</h2>${heat(20,k=>trainOK(k)?1:0,'var(--treino)')}</div>
+  <div class="panel sec">${noteBox('train','var(--treino)')}<div><h2>Esqueceu de marcar?</h2><form data-f="tdate" class="inl"><input name="d" type="date" max="${t}" value="${key(ago(1))}" required aria-label="Dia do treino"><button style="background:var(--treino);color:#fff">Marcar treino</button></form></div>
+  <div><h2>Últimos treinos</h2>${(()=>{const ks=Object.keys(S.train.days).sort().reverse().slice(0,12),o=notesOf('train');return ks.length?`<ul class="list">${ks.map(k=>`<li style="align-items:flex-start"><span class="nm" style="padding-top:10px">${dayName(k)}${o[k]?`<span class="note-q">“${esc(o[k])}”</span>`:''}</span><button class="x" data-act="trdel" data-k="${k}" aria-label="Remover treino de ${ddmm(k)}">×</button></li>`).join('')}</ul>`:'<p class="mute" style="margin:0">Nenhum treino marcado ainda.</p>'})()}</div></div>
+  <div class="panel sec"><div><h2>Últimas semanas</h2>${Array.from({length:8},(_,w)=>{const c=weekCount(w);return `<div class="wk" style="--ac:var(--treino);align-items:center"><span>${w===0?'Esta semana':'Semana de '+ddmm(weekKeys(w)[0])}</span>${slots(c,g)}</div>`}).join('')}</div>
   <div><h2>Todas as anotações</h2>${allNotes('train')}</div>
   <div><h2>Meta semanal</h2><form data-f="tgoal" class="inl"><input name="g" type="number" min="1" max="7" value="${g}" aria-label="Treinos por semana"><span>treinos por semana</span><button style="background:var(--treino);color:#fff">Salvar</button></form></div></div></div>
   <div class="panel"><h2>Registrar carga <span class="mute" style="font-size:15px;font-weight:400">(opcional)</span></h2><form data-f="set" class="inl" style="margin-top:10px"><input id="ex" name="ex" list="exl" placeholder="Exercício" required maxlength="30" aria-label="Exercício"><datalist id="exl">${exs.map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
@@ -313,6 +345,7 @@ app.addEventListener('click',e=>{
   else if(a==='task'){const id=b.dataset.id,x=S.house.tasks.find(q=>q.id===id);
    if(x&&x.f==='s'&&weeklyDone(x)){weekKeys().forEach(k=>{S.house.done[k]=doneOn(k).filter(q=>q!==id)})}
    else{const l=doneOn(t);S.house.done[t]=l.includes(id)?l.filter(q=>q!==id):[...l,id]}}
+  else if(a==='trdel'){delete S.train.days[b.dataset.k]}
   else if(a==='tdel'){S.house.tasks=S.house.tasks.filter(q=>q.id!==b.dataset.id)}
   else if(a==='sdel'){S.train.sets.splice(Number(b.dataset.i),1)}
   else if(a==='hdel'){if(armed!==b.dataset.id){armed=b.dataset.id;b.classList.add('arm');b.textContent='Toque de novo para confirmar';return}
@@ -331,6 +364,7 @@ app.addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=new Form
   .catch(err=>{m.textContent=String(err);b.disabled=false});return}
  if(f.dataset.f==='hab'){const n=String(d.get('n')).trim();if(!n)return;S.habits.push({id:Date.now().toString(36),n,c:COLORS[S.habits.length%COLORS.length],days:{}})}
  else if(f.dataset.f==='note'){const kind=f.dataset.kind,n=String(d.get('n')).trim(),o=notesOf(kind);if(n)o[t]=n.slice(0,280);else delete o[t];upd();const bb=app.querySelector(`form[data-kind="${kind}"] button`);if(bb)bb.textContent='Salvo ✓';return}
+ else if(f.dataset.f==='tdate'){const k=String(d.get('d'));if(/^\d{4}-\d\d-\d\d$/.test(k)&&k<=t)S.train.days[k]=1}
  else if(f.dataset.f==='tgoal'){const g=Math.round(Number(d.get('g')));if(g>=1&&g<=7)S.train.goal=g}
  else if(f.dataset.f==='goal'){const g=Math.round(Number(d.get('g'))*1000);if(g>=500)S.water.goal=g}
  else if(f.dataset.f==='set'){const ex=String(d.get('ex')).trim(),kg=Number(d.get('kg'));if(!ex||!(kg>=0))return;S.train.sets.push({d:t,ex,kg,reps:Number(d.get('reps'))||0});S.train.days[t]=1;selEx=ex}
