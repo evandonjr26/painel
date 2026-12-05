@@ -25,4 +25,6 @@ Não mexa no repositório `erhub`.
 - Datas: o dono está em Brasília (America/Sao_Paulo); use esse fuso para "hoje".
 
 ## Revisão semanal
-Tarefa agendada toda segunda às 6h (Brasília): lê água/treino do site e a página do Notion Pessoal > MEV > Histórico pessoal, e sugere se é hora de um hábito novo (sem pressa, qualidade primeiro).
+Tarefa agendada toda segunda às 6h (Brasília). Hábito atual: treino de força, contagem desde 14/11/2026.
+Instalado quando: ≥12 semanas (a partir de 06/02/2027); toda semana seg–dom com ≥1 treino (no máx. 1 semana vazia, com treino na seguinte; 2 vazias = recomeça); média ≥2/semana nas últimas 4; festas (dez/jan) atravessadas cumprindo isso.
+Aí avisa que é hora de um novo hábito — a escolha é do dono. Se recomeçar, informa a nova data mínima (início + 12 semanas).
