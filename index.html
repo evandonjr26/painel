@@ -206,6 +206,7 @@ textarea{font:inherit;font-size:16px;color:inherit;border:1.5px solid var(--line
 <main id="app"><div class="band"><div class="wrap"><h1>Evando Júnior</h1><p class="sub">Carregando seu painel…</p></div></div></main>
 <footer class="band"><div class="wrap"><span>Evando Júnior</span><span>evandojunior.com.br</span></div></footer>
 <script>
+window.addEventListener('error',e=>{try{const d=document.createElement('pre');d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff;color:#b00;padding:12px;border-radius:10px;font:12px/1.4 monospace;white-space:pre-wrap';d.textContent='Erro: '+e.message+' (linha '+e.lineno+':'+e.colno+')';document.body.appendChild(d)}catch(x){}});
 {
 const K='painel-evando-v1';
 const pad=n=>String(n).padStart(2,'0');
