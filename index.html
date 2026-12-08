@@ -2,11 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Painel Evando Júnior</title>
 <link rel="icon" href="/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icone-180.png">
 <meta name="apple-mobile-web-app-title" content="Cidade">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#111315">
 <meta name="description" content="Painel pessoal de Evando Júnior: hábitos, treinos, casa e ferramentas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,6 +45,7 @@ input,select{min-height:44px;border:1.5px solid var(--line);background:var(--bg)
 </head>
 <body>
 <style>
+body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 .top{padding-bottom:12px}
 .top .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:flex-end;justify-content:space-between}
 .sub{margin:10px 0 0;font-size:17px;color:var(--mute)}
